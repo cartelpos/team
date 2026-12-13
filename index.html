@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CARTEL team questions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space&#43;Grotesk:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--card:light-dark(#fff,#0d3242);--ink:light-dark(#06222e,#e8f6fb);--mute:light-dark(#47616c,#9fbfcb);--line:light-dark(#b9dbe6,#1d4d60);--hot:#ff2e7e;--hotink:#fff;--ok:light-dark(#0b7a4b,#5fe0a4)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Space Grotesk",Inter,sans-serif}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.wrap{max-width:640px;margin:0 auto;padding:16px 16px 80px}
+header{background:#06222e;color:#e8f6fb}
+header .wrap{padding-bottom:18px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header h1{margin:0;font-size:32px;line-height:1.05;font-weight:700}
+header p{margin:4px 0 0;opacity:.8;font-size:15px}
+.who{background:transparent;border:2px solid currentColor;color:inherit;border-radius:999px;padding:8px 16px;min-height:44px;font-weight:600}
+.status{margin:12px 0 0;font-size:15px;color:var(--mute)}
+.status.warn{background:var(--card);border:2px solid var(--hot);border-radius:14px;padding:12px 14px;color:var(--ink)}
+ 
+.roles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:20px}
+.role{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:22px 16px;text-align:left;min-height:120px;display:flex;flex-direction:column;justify-content:space-between}
+.role b{font-family:"Space Grotesk",Inter,sans-serif;font-size:26px;line-height:1.1}
+.role span{color:var(--mute);font-size:15px}
+.role span.n{color:var(--hot);font-weight:600}
+.lead{font-size:20px;margin:24px 0 0;font-weight:600}
+ 
+.prog{margin:18px 0 6px}
+.prog .big{font-size:44px;line-height:1;font-weight:700}
+.prog .big small{font-size:18px;font-weight:500;color:var(--mute)}
+.bar{height:10px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;background:var(--hot);border-radius:99px}
+h2{font-size:20px;margin:28px 0 10px}
+h2 small{font-family:Inter,sans-serif;color:var(--mute);font-weight:500;font-size:15px}
+ 
+.card{background:var(--card);border-radius:18px;margin:10px 0;border:2px solid transparent}
+.card.open{border-color:var(--hot)}
+.head{display:flex;gap:12px;width:100%;text-align:left;background:none;border:0;padding:16px;min-height:44px;align-items:flex-start}
+.head .num{flex:none;width:32px;height:32px;border-radius:50%;background:var(--bg);display:grid;place-items:center;font-weight:600;font-size:14px}
+.head .tx{flex:1}
+.head b{display:block;font-size:17px;line-height:1.3}
+.head p{margin:4px 0 0;color:var(--mute);font-size:15px;line-height:1.4}
+.card:not(.open) .head p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card.open .head p{color:var(--ink);font-size:17px}
+.head .chev{flex:none;width:20px;margin-top:6px;transition:transform .2s}
+.card.open .chev{transform:rotate(180deg)}
+.body{padding:0 16px 16px}
+.list{margin:0 0 12px;padding:10px 12px;background:var(--bg);border-radius:12px;font-size:15px;max-height:260px;overflow:auto}
+.list div{padding:4px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.list div:last-child{border:0}
+.def{margin:0 0 12px;font-size:15px;color:var(--mute)}
+.def b{color:var(--ink)}
+.note{margin:0 0 12px;padding:10px 12px;border-left:4px solid var(--hot);background:var(--bg);border-radius:8px;font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.chip{border:2px solid var(--line);background:none;border-radius:999px;padding:8px 14px;min-height:44px;font-size:15px}
+.chip:active{background:var(--line)}
+textarea{width:100%;min-height:96px;border:2px solid var(--line);border-radius:12px;padding:12px;background:var(--bg);font-size:16px;resize:vertical}
+.thumbs{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}
+.thumbs figure{margin:0;position:relative;width:76px;height:76px;border-radius:10px;overflow:hidden;background:var(--bg)}
+.thumbs img{width:100%;height:100%;object-fit:cover;display:block}
+.thumbs figure.up::after{content:"";position:absolute;inset:0;background:rgba(0,0,0,.45)}
+.thumbs .x{position:absolute;top:2px;right:2px;width:28px;height:28px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:16px;line-height:1;z-index:1}
+.acts{display:flex;gap:10px;margin-top:12px}
+.photo,.send{flex:1;min-height:56px;border-radius:14px;font-weight:600;font-size:17px;display:flex;align-items:center;justify-content:center;gap:8px}
+.photo{border:2px solid var(--ink);background:none;position:relative}
+.photo input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.send{border:0;background:var(--hot);color:var(--hotink)}
+.send:disabled{opacity:.45}
+.err{color:var(--hot);font-size:15px;margin:8px 0 0;font-weight:600}
+.sent .head .num{background:var(--ok);color:var(--card)}
+.ans{margin:0 0 10px;font-size:15px;padding:10px 12px;background:var(--bg);border-radius:12px}
+.ans .t{white-space:pre-wrap;overflow-wrap:anywhere}
+.ans .when{color:var(--mute);font-size:13px;margin-top:4px}
+.ans .ph{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.ans .ph img{width:56px;height:56px;object-fit:cover;border-radius:8px}
+.empty{background:var(--card);border-radius:18px;padding:22px 18px;font-size:18px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:999px;font-weight:600;z-index:9;max-width:90vw;text-align:center}
+details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-family:"Space Grotesk",Inter,sans-serif;font-size:20px;font-weight:700;margin-top:20px}
+.gate{background:var(--card);border-radius:20px;padding:20px;margin-top:20px}
+.gate label{display:block;font-weight:600;margin:12px 0 6px}
+.gate input{width:100%;min-height:52px;border:2px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--bg);font-size:18px}
+.gate .send{width:100%;margin-top:18px}
+.ans .ph{color:var(--mute);font-size:13px}
+.billbtn{width:100%;min-height:64px;margin:16px 0 4px;border:0;border-radius:16px;background:var(--ink);color:var(--bg);font-weight:700;font-size:18px;display:flex;align-items:center;justify-content:center;gap:10px}
+.bills{background:var(--card);border:2px solid var(--hot);border-radius:18px;padding:16px;margin:10px 0}
+.bills h2{margin:0 0 4px}
+.bills input[type=text]{width:100%;min-height:52px;border:2px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--bg);font-size:16px;margin:8px 0}
+.pass{background:none;border:0;color:var(--mute);text-decoration:underline;font-size:15px;min-height:44px;padding:0;margin-top:6px}
+.passto{margin-top:6px}
+.passto p{margin:0 0 6px;font-size:15px}
+.passto .chip{font-weight:600}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<header><div class="wrap">
+  <div><h1>CARTEL questions</h1><p id="sub">Answer with a line or a photo. It takes a minute.</p></div>
+  <button class="who" id="who" hidden>Change</button>
+</div></header>
+<main class="wrap">
+  <p class="status" id="status" hidden></p>
+  <section id="gate" hidden>
+    <form class="gate" id="gateForm">
+      <label for="nm">Your name</label>
+      <input id="nm" autocomplete="name" placeholder="For example: Ali" required>
+      <label for="pin">Team PIN</label>
+      <input id="pin" inputmode="numeric" autocomplete="off" placeholder="4 numbers" required>
+      <button class="send" type="submit">Start</button>
+      <p class="err" id="gateErr" hidden></p>
+    </form>
+  </section>
+  <section id="pick" hidden>
+    <p class="lead">Who are you?</p>
+    <div class="roles" id="roles"></div>
+  </section>
+  <section id="mine" hidden></section>
+</main>
+<div class="toast" id="toast" hidden></div>
+<script>
+{
+const ROLES=[{k:'chef',n:'Chef'},{k:'manager',n:'Manager'},{k:'bar',n:'Bar'},{k:'accountant',n:'Accountant'}];
+const $=s=>document.querySelector(s);
+const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k){try{return localStorage.getItem(k)||''}catch(e){return ''}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const camSvg='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
+const chevSvg='<svg class="chev" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M5 8l5 5 5-5"/></svg>';
+
+let pin=store.get('cartel-pin'),name=store.get('cartel-name'),role=store.get('cartel-role');
+let Q=new Map(),A=new Map(),loaded=false;
+let openId=null,dirty=false,billOpen=false;
+const drafts=new Map();
+const draft=id=>{if(!drafts.has(id))drafts.set(id,{text:'',photos:[]});return drafts.get(id)};
+
+const API='https://script.google.com/macros/s/AKfycbwUc1i5RXxWqUGIeLVsPG-UoqT1Ur0PptaG40nIePo2S_fXVteUAkWWUIrIYrkmzJnu3w/exec';
+async function call(fn,...args){const r=await fetch(API,{method:'POST',body:JSON.stringify({fn,args}),headers:{'Content-Type':'text/plain;charset=utf-8'},credentials:'omit',redirect:'follow'});const j=await r.json();if(!j.ok)throw new Error(j.error);return j.data}
+function toast(t){const el=$('#toast');el.textContent=t;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,2600)}
+function setStatus(t,warn){const s=$('#status');s.textContent=t||'';s.hidden=!t;s.classList.toggle('warn',!!warn)}
+function stateOf(q){if(q.status==='done')return 'done';if(q.status==='more')return 'todo';return (A.get(q.id)||[]).length?'sent':'todo'}
+function visible(r){return [...Q.values()].filter(q=>q.role===r&&q.status!=='hidden')}
+
+function renderRoles(){
+  $('#roles').innerHTML=ROLES.map(r=>{
+    const todo=visible(r.k).filter(q=>stateOf(q)==='todo').length;
+    return `<button class="role" data-r="${r.k}"><b>${r.n}</b><span class="${todo?'n':''}">${loaded?(todo?todo+' to answer':'All done'):'…'}</span></button>`;
+  }).join('');
+}
+function cardHtml(q,i,st){
+  const d=draft(q.id),isOpen=openId===q.id;
+  const list=q.list&&q.list.length?`<div class="list">${q.list.map(x=>`<div>${esc(x)}</div>`).join('')}</div>`:'';
+  const note=q.note?`<p class="note">${q.status==='more'?'<b>We need a bit more:</b> ':''}${esc(q.note)}</p>`:'';
+  const prev=(A.get(q.id)||[]).map(a=>`<div class="ans"><div class="t">${esc(a.text||'(photo only)')}</div>${a.photos?`<div class="ph">${a.photos} photo${a.photos>1?'s':''}</div>`:''}<div class="when">${esc(a.name)} · ${esc(a.at)}</div></div>`).join('');
+  const chips=(q.chips&&q.chips.length?q.chips:["I don't know"]).map(c=>`<button class="chip" data-chip="${esc(c)}">${esc(c)}</button>`).join('');
+  const thumbs=d.photos.map((p,j)=>`<figure class="${p.up?'up':''}"><img alt="Photo ${j+1}" src="${esc(p.local)}"><button class="x" data-rm="${j}" aria-label="Remove photo">×</button></figure>`).join('');
+  return `<article class="card ${isOpen?'open':''} ${st==='sent'?'sent':''}" data-id="${esc(q.id)}">
+  <button class="head" data-tog aria-expanded="${isOpen}"><span class="num">${st==='sent'?'✓':i+1}</span><span class="tx"><b>${esc(q.title)}</b><p>${esc(q.q)}</p></span>${chevSvg}</button>
+  <div class="body" ${isOpen?'':'hidden'}>
+    ${list}${note}
+    ${st==='sent'?`<p class="def"><b>Already sent:</b></p>${prev}<p class="def">Want to add something? Write it below.</p>`:''}
+    <div class="chips">${chips}</div>
+    <textarea data-ta placeholder="Type your answer here" aria-label="Your answer">${esc(d.text)}</textarea>
+    <div class="thumbs">${thumbs}</div>
+    <div class="acts">
+      <label class="photo">${camSvg}Add photo<input type="file" accept="image/&#42;" multiple data-file></label>
+      <button class="send" data-send ${canSend(d)?'':'disabled'}>Send</button>
+    </div>
+    <p class="err" data-err hidden></p>
+    <button class="pass" data-pass>Not for me? Pass it to someone else</button>
+    <div class="passto" data-passto hidden><p>Who should answer? Anything you typed above goes with it.</p><div class="chips">${ROLES.filter(r=>r.k!==q.role).map(r=>`<button class="chip" data-to="${r.k}">${r.n}</button>`).join('')}</div></div>
+  </div></article>`;
+}
+function canSend(d){return (d.bill?d.photos.length:(d.text.trim()||d.photos.length))&&!d.photos.some(p=>p.up)}
+function billHtml(){
+  if(!billOpen)return `<button class="billbtn" data-billopen>${camSvg}Send new bills</button>`;
+  const d=draft('new-bill');d.bill=true;
+  const thumbs=d.photos.map((p,j)=>`<figure class="${p.up?'up':''}"><img alt="Bill photo ${j+1}" src="${esc(p.local)}"><button class="x" data-rm="${j}" aria-label="Remove photo">×</button></figure>`).join('');
+  return `<article class="card bills" data-id="new-bill"><h2>Send new bills</h2><p class="def">Take a photo of each bill: flat, full page, easy to read. Add as many as you need, then press Send.</p>
+  <input type="text" data-sup placeholder="Supplier (optional)" aria-label="Supplier" value="${esc(d.sup||'')}">
+  <textarea data-ta placeholder="Note (optional)" aria-label="Note">${esc(d.text)}</textarea>
+  <div class="thumbs">${thumbs}</div>
+  <div class="acts"><label class="photo">${camSvg}Add photo<input type="file" accept="image/&#42;" multiple data-file></label><button class="send" data-send ${canSend(d)?'':'disabled'}>Send</button></div>
+  <p class="err" data-err hidden></p><button class="pass" data-billclose>Close</button></article>`;
+}
+
+function renderMine(){
+  const el=$('#mine');
+  const f=document.activeElement;
+  if(f&&el.contains(f)&&f.matches('textarea,input[type=text]')){dirty=true;return}
+  dirty=false;
+  const all=visible(role).sort((a,b)=>a.ord-b.ord);
+  const todo=all.filter(q=>stateOf(q)==='todo'),sent=all.filter(q=>stateOf(q)==='sent'),done=all.filter(q=>stateOf(q)==='done');
+  const total=all.length,pct=total?Math.round((sent.length+done.length)/total*100):0;
+  const rn=(ROLES.find(r=>r.k===role)||{}).n||'';
+  let h=`<div class="prog"><div class="big">${todo.length} <small>${todo.length===1?'question':'questions'} for ${esc(rn)}</small></div><div class="bar"><i style="width:${pct}%"></i></div></div>`;
+  if(role==='manager')h+=billHtml();
+  if(!loaded)h+='';
+  else if(!total)h+=`<div class="empty">No questions for ${esc(rn)} right now. Thank you!</div>`;
+  else if(!todo.length)h+=`<div class="empty">All answered. Thank you! We will check your answers and add new questions here.</div>`;
+  else h+=`<h2>To answer</h2>`+todo.map((q,i)=>cardHtml(q,i,'todo')).join('');
+  if(sent.length)h+=`<h2>Sent <small>· thank you, we will check</small></h2>`+sent.map((q,i)=>cardHtml(q,i,'sent')).join('');
+  if(done.length)h+=`<p class="def" style="margin-top:20px">${done.length} finished and closed.</p>`;
+  el.innerHTML=h;
+}
+function show(){
+  const gated=!pin||!name;
+  const picked=!gated&&ROLES.some(r=>r.k===role);
+  $('#gate').hidden=!gated;$('#pick').hidden=gated||picked;$('#mine').hidden=!picked;$('#who').hidden=!picked;
+  if(picked){$('#who').textContent=ROLES.find(r=>r.k===role).n+' · change';renderMine()}
+  else if(!gated)renderRoles();
+  else{$('#nm').value=name;}
+}
+
+async function load(){
+  if(!pin)return show();
+  if(!loaded)setStatus('Loading questions…');
+  try{
+    const d=await call('getData',pin);
+    Q=new Map(d.questions.map(q=>[q.id,q]));
+    const m=new Map();for(const a of d.answers){if(!m.has(a.qid))m.set(a.qid,[]);m.get(a.qid).push(a)}
+    A=m;loaded=true;setStatus('');
+  }catch(e){
+    if(String(e&&e.message||e).includes('WRONG_PIN')){pin='';store.set('cartel-pin','');setStatus('');const g=$('#gateErr');g.textContent='That PIN is not right. Please ask your manager.';g.hidden=false}
+    else setStatus('Could not load. Check your internet and open the link again.',true);
+  }
+  show();
+}
+
+$('#gateForm').addEventListener('submit',e=>{e.preventDefault();name=$('#nm').value.trim();pin=$('#pin').value.trim();if(!name||!pin)return;store.set('cartel-name',name);store.set('cartel-pin',pin);$('#gateErr').hidden=true;load()});
+$('#roles').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b)return;role=b.dataset.r;store.set('cartel-role',role);openId=null;show();scrollTo(0,0)});
+$('#who').addEventListener('click',()=>{role='';store.set('cartel-role','');show();scrollTo(0,0)});
+const mine=$('#mine');
+mine.addEventListener('focusout',()=>setTimeout(()=>{const f=document.activeElement;if(dirty&&!(f&&f.matches('textarea,input[type=text]')))renderMine()},0));
+mine.addEventListener('click',e=>{
+  if(e.target.closest('[data-billopen]')){billOpen=true;renderMine();return}
+  if(e.target.closest('[data-billclose]')){billOpen=false;renderMine();return}
+  const card=e.target.closest('.card');if(!card)return;const id=card.dataset.id;
+  if(e.target.closest('[data-tog]')){openId=openId===id?null:id;renderMine();if(openId){const c=mine.querySelector(`.card[data-id="${CSS.escape(id)}"]`);c&&c.scrollIntoView({block:'start',behavior:'smooth'})}return}
+  const chip=e.target.closest('[data-chip]');
+  if(chip){const d=draft(id),c=chip.dataset.chip;d.text=d.text.trim()?d.text.trim()+'\n'+c:c;card.querySelector('[data-ta]').value=d.text;upd(card);return}
+  const rm=e.target.closest('[data-rm]');
+  if(rm){draft(id).photos.splice(+rm.dataset.rm,1);renderMine();return}
+  if(e.target.closest('[data-send]')){if(id==='new-bill')sendBill(card);else send(id,card)}
+  if(e.target.closest('[data-pass]')){const b=card.querySelector('[data-passto]');b.hidden=!b.hidden;return}
+  const to=e.target.closest('[data-to]');if(to)pass(id,card,to.dataset.to);
+});
+mine.addEventListener('input',e=>{if(e.target.matches('[data-sup]')){draft('new-bill').sup=e.target.value;return}if(e.target.matches('[data-ta]')){const card=e.target.closest('.card');draft(card.dataset.id).text=e.target.value;upd(card)}});
+mine.addEventListener('change',e=>{if(e.target.matches('[data-file]')){const card=e.target.closest('.card');addPhotos(card.dataset.id,[...e.target.files]);e.target.value=''}});
+function upd(card){card.querySelector('[data-send]').disabled=!canSend(draft(card.dataset.id))}
+function err(id,t){const c=mine.querySelector(`.card[data-id="${CSS.escape(id)}"] [data-err]`);if(c){c.textContent=t;c.hidden=!t}}
+
+function toJpeg(file){
+  return new Promise((res,rej)=>{
+    const img=new Image(),u=URL.createObjectURL(file);
+    img.onload=()=>{const m=1800,s=Math.min(1,m/Math.max(img.naturalWidth,img.naturalHeight));const cv=document.createElement('canvas');cv.width=Math.round(img.naturalWidth*s);cv.height=Math.round(img.naturalHeight*s);cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);res(cv.toDataURL('image/jpeg',.82).split(',')[1])};
+    img.onerror=()=>rej(new Error('bad image'));img.src=u;
+  });
+}
+async function addPhotos(id,files){
+  const d=draft(id);
+  for(const f of files){
+    const p={local:URL.createObjectURL(f),up:true};d.photos.push(p);renderMine();
+    try{p.url=await call('uploadPhoto',pin,id,await toJpeg(f),'image/jpeg',name);p.up=false}
+    catch(e){d.photos.splice(d.photos.indexOf(p),1);toast('Photo did not upload. Please try again.')}
+    renderMine();
+  }
+}
+async function send(id,card){
+  const d=draft(id),q=Q.get(id);
+  const btn=card.querySelector('[data-send]');btn.disabled=true;btn.textContent='Sending…';
+  try{
+    await call('submit',pin,id,q?q.role:role,d.text.trim(),name,d.photos.filter(p=>p.url).map(p=>p.url));
+    drafts.delete(id);openId=null;toast('Sent. Thank you!');
+    if(document.activeElement)document.activeElement.blur();
+    const now=new Date();
+    if(!A.has(id))A.set(id,[]);A.get(id).push({qid:id,text:d.text.trim(),photos:d.photos.length,name,at:'just now'});
+    renderMine();
+  }catch(e){btn.disabled=false;btn.textContent='Send';err(id,'Could not send. Check your internet and press Send again.')}
+}
+async function sendBill(card){
+  const d=draft('new-bill');
+  const btn=card.querySelector('[data-send]');btn.disabled=true;btn.textContent='Sending…';
+  try{
+    await call('sendBills',pin,name,role,(d.sup||'').trim(),d.text.trim(),d.photos.filter(p=>p.url).map(p=>p.url));
+    const n=d.photos.length;drafts.delete('new-bill');billOpen=false;toast(n+(n===1?' bill':' bills')+' sent. Thank you!');
+    if(document.activeElement)document.activeElement.blur();
+    renderMine();
+  }catch(e){btn.disabled=false;btn.textContent='Send';const c=card.querySelector('[data-err]');c.textContent='Could not send. Check your internet and press Send again.';c.hidden=false}
+}
+async function pass(id,card,to){
+  const d=draft(id),q=Q.get(id),rn=ROLES.find(r=>r.k===to).n;
+  card.querySelectorAll('[data-to]').forEach(b=>b.disabled=true);
+  try{
+    await call('transfer',pin,id,to,name,q?q.role:role,d.text.trim());
+    if(q){q.role=to;q.ord=0}
+    drafts.delete(id);openId=null;toast('Passed to '+rn+'. Thank you!');
+    if(document.activeElement)document.activeElement.blur();
+    renderMine();
+  }catch(e){card.querySelectorAll('[data-to]').forEach(b=>b.disabled=false);err(id,'Could not pass it on. Check your internet and try again.')}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&pin&&!drafts.size)load()});
+show();load();
+}
+</script>
+</body>
+</html>
+
