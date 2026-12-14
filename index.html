@@ -66,7 +66,8 @@ textarea{width:100%;min-height:96px;border:2px solid var(--line);border-radius:1
 .thumbs img{width:100%;height:100%;object-fit:cover;display:block}
 .thumbs figure.up::after{content:"";position:absolute;inset:0;background:rgba(0,0,0,.45)}
 .thumbs .x{position:absolute;top:2px;right:2px;width:28px;height:28px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:16px;line-height:1;z-index:1}
-.acts{display:flex;gap:10px;margin-top:12px}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.acts .send{flex:1 1 100%}
 .photo,.send{flex:1;min-height:56px;border-radius:14px;font-weight:600;font-size:17px;display:flex;align-items:center;justify-content:center;gap:8px}
 .photo{border:2px solid var(--ink);background:none;position:relative}
 .photo input{position:absolute;inset:0;opacity:0;cursor:pointer}
@@ -168,7 +169,7 @@ function cardHtml(q,i,st){
     <textarea data-ta placeholder="Type your answer here" aria-label="Your answer">${esc(d.text)}</textarea>
     <div class="thumbs">${thumbs}</div>
     <div class="acts">
-      <label class="photo">${camSvg}Add photo<input type="file" accept="image/&#42;" multiple data-file></label>
+      <label class="photo">${camSvg}Take photo<input type="file" accept="image/&#42;" capture="environment" data-file></label><label class="photo">Gallery<input type="file" accept="image/&#42;" multiple data-file></label>
       <button class="send" data-send ${canSend(d)?'':'disabled'}>Send</button>
     </div>
     <p class="err" data-err hidden></p>
@@ -185,7 +186,7 @@ function billHtml(){
   <input type="text" data-sup placeholder="Supplier (optional)" aria-label="Supplier" value="${esc(d.sup||'')}">
   <textarea data-ta placeholder="Note (optional)" aria-label="Note">${esc(d.text)}</textarea>
   <div class="thumbs">${thumbs}</div>
-  <div class="acts"><label class="photo">${camSvg}Add photo<input type="file" accept="image/&#42;" multiple data-file></label><button class="send" data-send ${canSend(d)?'':'disabled'}>Send</button></div>
+  <div class="acts"><label class="photo">${camSvg}Take photo<input type="file" accept="image/&#42;" capture="environment" data-file></label><label class="photo">Gallery<input type="file" accept="image/&#42;" multiple data-file></label><button class="send" data-send ${canSend(d)?'':'disabled'}>Send</button></div>
   <p class="err" data-err hidden></p><button class="pass" data-billclose>Close</button></article>`;
 }
 
