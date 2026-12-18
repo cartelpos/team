@@ -144,7 +144,10 @@ const API='https://script.google.com/macros/s/AKfycbwUc1i5RXxWqUGIeLVsPG-UoqT1Ur
 async function call(fn,...args){const r=await fetch(API,{method:'POST',body:JSON.stringify({fn,args}),headers:{'Content-Type':'text/plain;charset=utf-8'},credentials:'omit',redirect:'follow'});const j=await r.json();if(!j.ok)throw new Error(j.error);return j.data}
 function toast(t){const el=$('#toast');el.textContent=t;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,2600)}
 function setStatus(t,warn){const s=$('#status');s.textContent=t||'';s.hidden=!t;s.classList.toggle('warn',!!warn)}
-function stateOf(q){if(q.status==='done')return 'done';if(q.status==='more')return 'todo';return (A.get(q.id)||[]).length?'sent':'todo'}
+const MON={Jan:1,Feb:2,Mar:3,Apr:4,May:5,Jun:6,Jul:7,Aug:8,Sep:9,Oct:10,Nov:11,Dec:12};
+function noteDay(n){const m=String(n||'').match(/Claude (\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)/g);if(!m)return '';const x=m[m.length-1].match(/(\d{1,2}) (\w{3})/);return String(MON[x[2]]).padStart(2,'0')+'-'+x[1].padStart(2,'0')}
+function answeredAfterMore(q){if(store.get('more-'+q.id)===String(q.note||''))return true;const d=noteDay(q.note);if(!d)return false;return (A.get(q.id)||[]).some(a=>/^\d{4}-\d{2}-\d{2}/.test(a.at||'')&&a.at.slice(5,10)>d)}
+function stateOf(q){if(q.status==='done')return 'done';const has=(A.get(q.id)||[]).length;if(q.status==='more')return answeredAfterMore(q)?'sent':'todo';return has?'sent':'todo'}
 function visible(r){return [...Q.values()].filter(q=>q.role===r&&q.status!=='hidden')}
 
 function renderRoles(){
@@ -280,7 +283,7 @@ async function send(id,card){
     drafts.delete(id);openId=null;toast('Sent. Thank you!');
     if(document.activeElement)document.activeElement.blur();
     const now=new Date();
-    if(!A.has(id))A.set(id,[]);A.get(id).push({qid:id,text:d.text.trim(),photos:d.photos.length,name,at:'just now'});
+    if(q&&q.status==='more')store.set('more-'+id,String(q.note||''));if(!A.has(id))A.set(id,[]);A.get(id).push({qid:id,text:d.text.trim(),photos:d.photos.length,name,at:'just now'});
     renderMine();
   }catch(e){btn.disabled=false;btn.textContent='Send';err(id,'Could not send. Check your internet and press Send again.')}
 }
