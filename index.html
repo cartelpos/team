@@ -146,8 +146,10 @@ function toast(t){const el=$('#toast');el.textContent=t;el.hidden=false;clearTim
 function setStatus(t,warn){const s=$('#status');s.textContent=t||'';s.hidden=!t;s.classList.toggle('warn',!!warn)}
 const MON={Jan:1,Feb:2,Mar:3,Apr:4,May:5,Jun:6,Jul:7,Aug:8,Sep:9,Oct:10,Nov:11,Dec:12};
 function noteDay(n){const m=String(n||'').match(/Claude (\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)/g);if(!m)return '';const x=m[m.length-1].match(/(\d{1,2}) (\w{3})/);return String(MON[x[2]]).padStart(2,'0')+'-'+x[1].padStart(2,'0')}
-function answeredAfterMore(q){if(store.get('more-'+q.id)===String(q.note||''))return true;const d=noteDay(q.note);if(!d)return false;return (A.get(q.id)||[]).some(a=>/^\d{4}-\d{2}-\d{2}/.test(a.at||'')&&a.at.slice(5,10)>d)}
-function stateOf(q){if(q.status==='done')return 'done';const has=(A.get(q.id)||[]).length;if(q.status==='more')return answeredAfterMore(q)?'sent':'todo';return has?'sent':'todo'}
+function passers(q){return [...String(q.note||'').matchAll(/Passed from [^(\n]*\(([^)]+)\)/g)].map(m=>m[1].trim().toLowerCase())}
+function answersFor(q){const l=A.get(q.id)||[],p=passers(q);return p.length?l.filter(a=>!p.includes(String(a.name||'').trim().toLowerCase())):l}
+function answeredAfterMore(q){if(store.get('more-'+q.id)===String(q.note||''))return true;const d=noteDay(q.note);if(!d)return false;return answersFor(q).some(a=>/^\d{4}-\d{2}-\d{2}/.test(a.at||'')&&a.at.slice(5,10)>d)}
+function stateOf(q){if(q.status==='done')return 'done';const has=answersFor(q).length;if(q.status==='more')return answeredAfterMore(q)?'sent':'todo';return has?'sent':'todo'}
 function visible(r){return [...Q.values()].filter(q=>q.role===r&&q.status!=='hidden')}
 
 function renderRoles(){
