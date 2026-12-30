@@ -363,7 +363,7 @@ async function pass(id,card,to){
   }catch(e){card.querySelectorAll('[data-to]').forEach(b=>b.disabled=false);err(id,'Could not pass it on. Check your internet and try again.')}
 }
 // ---------- Daily checks, temperatures and stock counts ----------
-// The lists themselves live in the Questions tab as hidden rows (chk-, temp-, stock-), one item per line in "details".
+// The lists themselves live in the Questions tab as hidden rows (chk-, temp-, stock-, waste-), one item per line in "details".
 // Every send is one new row in the Answers tab; nothing already sent is ever changed.
 // Limits: Dubai Food Code 2013.
 const KIND={
@@ -446,11 +446,60 @@ function areaDefs(k){ // everything one area has to do today
       out.push({id,slot,type:'temp',t,title:T.t,rec,due:!!s&&!rec&&w.h>=s[2]-1,late:!!s&&!rec&&w.h>=s[2]+1,sub:s?(rec?sig(rec):slot+' check'):'When it happens'});
     }
   }
+  const wq=Q.get('waste-'+a);
+  if(wq){const n=recs(wq.id).filter(r=>r.qid===wq.id&&r.day===w.day).flatMap(r=>r.lines.filter(wline)).length;out.push({id:wq.id,slot:'any',type:'waste',title:wq.title,rec:null,due:false,sub:n?n+' written today. Tap to add more':'When it happens'})}
   for(const e of ['open','close']){const q=Q.get('chk-'+a+'-'+e);if(!q)continue;const rec=sentSlot(q.id,w.day);
     out.push({id:q.id,slot:'list',type:'list',title:q.title,rec,due:!rec&&(e==='open'?w.h<14:w.h>=23),late:!rec&&e==='open'&&w.h>=9&&w.h<17,sub:rec?sig(rec):e==='open'?(w.h>=17?'Not sent today':'Due 9 AM'):'When you close'})}
   for(const q of [...Q.values()].filter(q=>q.id.startsWith('stock-')&&q.role===a).sort((x,y)=>x.ord-y.ord)){
     const s=stockInfo(q);out.push({id:q.id,slot:s.slot,type:'stock',title:q.title,rec:s.rec,wait:s.wait,due:!s.rec&&!s.wait&&s.today>=s.due,late:!s.rec&&!s.wait&&s.today>s.due,sub:s.rec?sig(s.rec):(s.wait?'Starts ':'Due ')+nice(s.due)})}
   return out;
+}
+// ---------- Thrown away food and staff meals ----------
+// One line per item: "thrown | code | name | quantity | unit | reason" or "staff | code | name | quantity | unit". No prices here.
+const WHY=['Too old','Cooked wrong','Guest sent back','Dropped'],UNITS=[['kg','kg'],['l','liters'],['pcs','pieces']];
+const wasteRow=()=>({w:'thrown',n:'',q:'',u:'kg',y:'',other:''});
+const unitName=u=>(UNITS.find(x=>x[0]===u)||[u,u])[1];
+function wasteItems(){const m=new Map();for(const q of Q.values())if(q.id.startsWith('stock-'))for(const x of stockItems(q))if(!x.h&&x.n&&!m.has(x.n.toLowerCase()))m.set(x.n.toLowerCase(),x);return m}
+function wline(s){const p=s.split(' | ');return p[0]==='thrown'||p[0]==='staff'?{w:p[0],c:p[1],n:p[2],q:p[3],u:p[4],y:p[5]||''}:null}
+function wasteTable(l){return `<table class="rt"><tr><th>Item</th><th>How much</th><th>What happened</th></tr>${l.map(x=>`<tr><td>${esc(x.n)}</td><td>${esc(x.q)} ${esc(unitName(x.u))}</td><td>${x.w==='staff'?'Staff meal':'Thrown away'}${x.y?`<br>${esc(x.y)}`:''}</td></tr>`).join('')}</table>`}
+function wasteBody(d){
+  const f=formOf(d),pick=(k,v,t,on)=>`<button class="chip" data-w="${k}" data-val="${esc(v)}" aria-pressed="${on}">${esc(t)}</button>`;
+  const done=recs(d.id).filter(r=>r.qid===d.id&&r.day===work().day).flatMap(r=>r.lines.map(wline).filter(Boolean));
+  return (done.length?`<p class="def" style="margin:0 0 6px"><b>Already written today</b></p>${wasteTable(done)}`:'')
+  +f.rows.map((r,i)=>`<div class="trow" data-i="${i}"><p class="act"><b>What happened?</b></p><div class="chips">${pick('w','thrown','Thrown away',r.w==='thrown')+pick('w','staff','Staff meal',r.w==='staff')}</div>
+  <p class="act"><b>What was it?</b></p><input class="fld" data-wn list="witems" placeholder="For example: chicken thigh" aria-label="What was it?" value="${esc(r.n)}">
+  <p class="act"><b>How much?</b></p><div class="chips"><input class="fld" style="width:84px" inputmode="decimal" data-wq placeholder="0" aria-label="How much" value="${esc(r.q)}">${UNITS.map(u=>pick('u',u[0],u[1],r.u===u[0])).join('')}</div>
+  ${r.w==='staff'?'':`<p class="act"><b>Why?</b></p><div class="chips">${WHY.map(y=>pick('y',y,y,r.y===y)).join('')+pick('y','Other','Other',r.y==='Other')}</div>${r.y==='Other'?`<input class="fld" data-wo placeholder="Write the reason" aria-label="Reason" value="${esc(r.other)}">`:''}`}
+  ${f.rows.length>1?`<button class="pass" data-wrm>Remove this item</button>`:''}</div>`).join('')
+  +`<datalist id="witems">${[...wasteItems().values()].map(x=>`<option value="${esc(x.n)}"></option>`).join('')}</datalist><button class="add" data-wadd>+ Add another item</button>${photosHtml(d.id)}<div class="acts"><label class="photo">${camSvg}Photo<input type="file" accept="image/&#42;" data-file></label></div>`;
+}
+function wasteClick(e,d,c,f){
+  if(e.target.closest('[data-wadd]')){f.rows.push(wasteRow());return redraw()}
+  const row=e.target.closest('.trow');if(!row)return;const i=+row.dataset.i,b=e.target.closest('[data-w]');
+  if(e.target.closest('[data-wrm]')){f.rows.splice(i,1);return redraw()}
+  if(b){f.rows[i][b.dataset.w]=b.dataset.val;if(b.dataset.w==='u')f.rows[i].uset=1;redraw()}
+}
+function wasteInput(x,f,row){
+  const r=f.rows[+row.dataset.i];
+  if(x.matches('[data-wq]'))r.q=x.value;else if(x.matches('[data-wo]'))r.other=x.value;
+  else if(x.matches('[data-wn]')){r.n=x.value;const k=wasteItems().get(clean(x.value).toLowerCase());
+    if(k&&!r.uset&&UNITS.some(u=>u[0]===k.u)){r.u=k.u;row.querySelectorAll('[data-w=u]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.val===r.u))}}
+}
+function wasteText(d,f){
+  const items=wasteItems(),L=[],rows=f.rows.filter((r,i)=>clean(r.n)||String(r.q).trim()||(i===0&&f.rows.length===1));
+  if(!rows.length)return {err:'Please write what it was.'};
+  let big='';
+  for(const r of rows){const n=clean(r.n).slice(0,80);
+    if(!n)return {err:'Please write what it was.'};
+    const v=val(r.q,0);if(!v)return {err:`"${n}": please write how much, only a number, for example 1.2.`};
+    if(v>(r.u==='pcs'?100:20))big=`"${n}": ${v} ${unitName(r.u)}`;
+    const y=r.w==='staff'?'':r.y==='Other'?clean(r.other).slice(0,200):r.y;
+    if(r.w!=='staff'&&!y)return {err:`"${n}": please ${r.y==='Other'?'write':'tap'} why it was thrown away.`};
+    const k=items.get(n.toLowerCase());
+    L.push([r.w,k?k.c:'',n,v,r.u].concat(y?[y]:[]).join(' | '));
+  }
+  if(big&&f.sure!==big){f.sure=big;return {err:`${big}. Is that right? Correct it, or press Send again.`}}
+  return {text:`Day ${work().day} · as it happened\n${L.join('\n')}`};
 }
 function renderAreas(){
   $('#areas').innerHTML=AREAS.map(a=>{
@@ -492,6 +541,7 @@ function stockBody(d){
   return `<p class="def">Write what is really there. Nothing left? Write 0. What you type is kept on this phone until you send it.</p>`+(q.note?`<p class="note">${esc(q.note)}</p>`:'')+stockItems(q).map((x,i)=>x.h?`<p class="sec">${esc(x.h)}</p>`:`<div class="sr"><label for="s${i}">${esc(x.n)}</label><input class="fld" id="s${i}" inputmode="decimal" data-s="${i}" value="${esc(f.n[i]||'')}"><span>${esc(x.u)}</span></div>`).join('')+`<p class="sec">Anything not on the list?</p><textarea data-also placeholder="Item and quantity, one per line" aria-label="Other items">${esc(f.also)}</textarea>`;
 }
 function recHtml(r){
+  if(r.qid.startsWith('waste-'))return wasteTable(r.lines.map(wline).filter(Boolean));
   if(r.qid.startsWith('stock-')){
     const prev=recs(r.qid).filter(x=>x.qid===r.qid&&x.slot<r.slot).pop(),pm=new Map((prev?prev.lines:[]).map(s=>s.split(' | ')).filter(p=>p.length>=4).map(p=>[p[0]+p[1],p[2]]));
     const rows=r.lines.map(s=>s.split(' | '));
@@ -501,10 +551,10 @@ function recHtml(r){
 }
 let recDays=7,recType='all';
 function renderRecords(el){
-  const from=addDays(work().day,1-recDays),pre=recType==='all'?['chk-','temp-','stock-']:[recType];
+  const from=addDays(work().day,1-recDays),pre=recType==='all'?['chk-','temp-','waste-','stock-']:[recType];
   const l=pre.flatMap(recs).filter(r=>r.day>=from).sort((a,b)=>a.at<b.at?1:-1);
   const b=(k,v,t)=>`<button class="chip" data-${k}="${v}" aria-pressed="${String(k==='days'?recDays:recType)===String(v)}">${t}</button>`;
-  let h=`<div class="noprint"><h2>Records</h2><div class="chips">${b('days',1,'Today')+b('days',7,'7 days')+b('days',31,'31 days')+b('days',366,'1 year')}</div><div class="chips">${b('rtype','all','All')+b('rtype','temp-','Temperatures')+b('rtype','chk-','Checklists')+b('rtype','stock-','Stock counts')}</div><button class="add" data-print>Print or save as PDF</button></div><h2>CARTEL Restaurant, ${nice(from)} ${from.slice(0,4)} to ${nice(work().day)} ${work().day.slice(0,4)}</h2>`;
+  let h=`<div class="noprint"><h2>Records</h2><div class="chips">${b('days',1,'Today')+b('days',7,'7 days')+b('days',31,'31 days')+b('days',366,'1 year')}</div><div class="chips">${b('rtype','all','All')+b('rtype','temp-','Temperatures')+b('rtype','chk-','Checklists')+b('rtype','waste-','Thrown away')+b('rtype','stock-','Stock counts')}</div><button class="add" data-print>Print or save as PDF</button></div><h2>CARTEL Restaurant, ${nice(from)} ${from.slice(0,4)} to ${nice(work().day)} ${work().day.slice(0,4)}</h2>`;
   if(!l.length)h+='<div class="empty">Nothing sent in these days.</div>';
   let day='';for(const r of l){if(r.day!==day){day=r.day;h+=`<h2>${nice(day)}</h2>`}const q=Q.get(r.qid);h+=`<div style="margin:0 0 18px"><b>${esc(q?q.title:r.qid.startsWith('temp-again-')?'Measured again':r.qid)}</b>${r.slot&&!/^(week|month) /.test(r.slot)?' · '+esc(r.slot):''}<p class="lim" style="margin-bottom:6px">${esc(r.at)} · ${esc(r.name)}${r.photos?` · ${r.photos} photo${r.photos>1?'s':''}`:''}</p>${recHtml(r)}</div>`}
   el.innerHTML=h;
@@ -514,7 +564,7 @@ function sendLabel(d){
   if(d.type==='stock'){const f=form(d.id,d.slot,()=>({n:{},also:''})),it=stockItems(Q.get(d.id)),n=it.filter((x,i)=>!x.h&&String(f.n[i]||'').trim()).length;return `Send (${n} of ${it.filter(x=>!x.h).length} counted)`}
   return 'Send';
 }
-const formOf=d=>d.type==='list'?form(d.id,work().day,()=>({on:{},ex:{},why:''})):d.type==='temp'?tempForm(d):d.type==='again'?form('again',d.slot,()=>({rows:[newRow(d.k,d.n)]})):form(d.id,d.slot,()=>({n:{},also:''}));
+const formOf=d=>d.type==='list'?form(d.id,work().day,()=>({on:{},ex:{},why:''})):d.type==='temp'?tempForm(d):d.type==='waste'?form(d.id,d.slot,()=>({rows:[wasteRow()]})):d.type==='again'?form('again',d.slot,()=>({rows:[newRow(d.k,d.n)]})):form(d.id,d.slot,()=>({n:{},also:''}));
 let cur=[];
 function renderArea(){
   const el=$('#area'),fo=document.activeElement;
@@ -525,7 +575,7 @@ function renderArea(){
   cur=[...ag,...areaDefs(role)];
   const w=work(),card=d=>{const o=isOpen(d.id,d.slot),done=!!d.rec,f=o&&!d.wait&&(!done||openForm.redo)?formOf(d):null;
     const more=done&&(d.type==='stock'||(d.type==='temp'&&d.t!=='fridges'))?`<button class="pass" data-redo>${d.type==='stock'?'Something wrong? Count again':'Add another one'}</button>`:'';
-    const body=!o?'':d.wait?'<p class="def">The app count is not open yet. Please use the Excel file until then.</p>':f?(d.type==='list'?listBody(d):d.type==='temp'?tempBody(d):d.type==='again'?trowHtml(f.rows[0],0,{kinds:[d.k]},true):stockBody(d))+byHtml(f)+`<div class="acts"><button class="send" data-go>${sendLabel(d)}</button></div><p class="err" data-err hidden></p>`:recHtml(d.rec)+more;
+    const body=!o?'':d.wait?'<p class="def">The app count is not open yet. Please use the Excel file until then.</p>':f?(d.type==='list'?listBody(d):d.type==='temp'?tempBody(d):d.type==='waste'?wasteBody(d):d.type==='again'?trowHtml(f.rows[0],0,{kinds:[d.k]},true):stockBody(d))+byHtml(f)+`<div class="acts"><button class="send" data-go>${sendLabel(d)}</button></div><p class="err" data-err hidden></p>`:recHtml(d.rec)+more;
     return `<article class="card ${o?'open':''} ${done?'sent':''}" data-k="${esc(d.id+'~'+d.slot)}"><button class="head" data-tog aria-expanded="${o}"><span class="num">${done?'✓':d.type==='again'?'!':'·'}</span><span class="tx"><b>${esc(d.title)}</b><span class="st ${done?'ok':d.due?'due':''}">${esc(d.sub)}${d.late?' · late':''}</span></span>${chevSvg}</button><div class="body" ${o?'':'hidden'}>${body}</div></article>`};
   const now=cur.filter(d=>d.due&&!d.rec),rest=cur.filter(d=>!d.rec&&!d.due),sent=cur.filter(d=>d.rec);
   el.innerHTML=`<div class="prog"><div class="big">${now.length} <small>to do now · ${nice(w.day)}</small></div></div>`+(now.length?now.map(card).join(''):'<div class="empty">Nothing due right now. Thank you!</div>')+(rest.length?'<h2>Later, or when it happens</h2>'+rest.map(card).join(''):'')+(sent.length?'<h2>Sent today</h2>'+sent.map(card).join(''):'');
@@ -551,6 +601,7 @@ area.addEventListener('click',e=>{
     if(listItems(Q.get(d.id))[i].tag==='temp'){if(!f.on[i]){const x=cur.find(y=>y.t==='fridges');if(x){openForm={id:x.id,slot:x.slot};redraw();scrollTo(0,0)}}return}
     f.on[i]=f.on[i]?0:1;b.setAttribute('aria-checked',!!f.on[i]);c.querySelector('[data-go]').textContent=sendLabel(d);saveF();return}
   if(b=t('[data-rm]')){draft(d.id).photos.splice(+b.dataset.rm,1);return redraw()}
+  if(d.type==='waste')return wasteClick(e,d,c,f);
   if(b=t('[data-add]')){const r=newRow(b.dataset.add);f.rows.push(r);return redraw()}
   const row=t('.trow');if(!row)return;const r=f.rows[+row.dataset.i];
   if(b=t('[data-kind]')){r.k=b.dataset.kind;r.neg=r.neg2=KIND[r.k].neg?1:0;r.did=[];return redraw()}
@@ -565,7 +616,7 @@ area.addEventListener('input',e=>{
   else if(x.matches('[data-why]'))f.why=x.value;
   else if(x.matches('[data-also]'))f.also=x.value;
   else if(x.matches('[data-s]'))f.n[x.dataset.s]=x.value;
-  else{const row=x.closest('.trow');if(row){const r=f.rows[+row.dataset.i];if(x.matches('[data-nm]'))r.n=x.value;else if(x.dataset.v){r[x.dataset.v==='1'?'v':'v2']=x.value.replace(/^\s*[-−]/,()=>{r[x.dataset.v==='1'?'neg':'neg2']=1;const b=row.querySelector(`[data-sign="${x.dataset.v}"]`);b.textContent='−';return ''});mark(row,r)}}}
+  else{const row=x.closest('.trow');if(row){if(d.type==='waste'){wasteInput(x,f,row);saveF();return}const r=f.rows[+row.dataset.i];if(x.matches('[data-nm]'))r.n=x.value;else if(x.dataset.v){r[x.dataset.v==='1'?'v':'v2']=x.value.replace(/^\s*[-−]/,()=>{r[x.dataset.v==='1'?'neg':'neg2']=1;const b=row.querySelector(`[data-sign="${x.dataset.v}"]`);b.textContent='−';return ''});mark(row,r)}}}
   saveF();const go=c.querySelector('[data-go]');if(go&&d.type!=='temp'&&d.type!=='again')go.textContent=sendLabel(d);
 });
 area.addEventListener('change',async e=>{
@@ -576,6 +627,7 @@ area.addEventListener('change',async e=>{
 });
 function compose(d,f){ // returns {text} or {err}
   const w=work();
+  if(d.type==='waste')return wasteText(d,f);
   if(d.type==='list'){
     const it=listItems(Q.get(d.id)),miss=it.filter((x,i)=>!f.on[i]);
     for(let i=0;i<it.length;i++)if(it[i].tag==='cash'&&f.on[i]&&val(f.ex[i]||'',0)===null)return {err:'Please write the cash amount in numbers, for example 1250.50.'};
