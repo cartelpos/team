@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CARTEL team questions</title>
+<title>CARTEL team</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space&#43;Grotesk:wght@500;700&amp;display=swap" rel="stylesheet">
 <style>
@@ -96,6 +96,36 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 .passto{margin-top:6px}
 .passto p{margin:0 0 6px;font-size:15px}
 .passto .chip{font-weight:600}
+.st{font-size:15px;font-weight:600;color:var(--mute)}
+.st.due{color:var(--hot)}.st.ok{color:var(--ok)}
+.tick{display:flex;gap:12px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:12px 0;min-height:52px;align-items:flex-start}
+.tick i{flex:none;width:28px;height:28px;border:2px solid var(--mute);border-radius:8px;display:grid;place-items:center;font-style:normal;font-weight:700;color:transparent}
+.tick[aria-checked=true] i{background:var(--ok);border-color:var(--ok);color:var(--card)}
+.tick small{display:block;color:var(--hot);font-size:14px;font-weight:600}
+.fld{width:100%;min-height:48px;border:2px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--bg);font-size:16px}
+.extra{margin:8px 0 10px 40px;width:calc(100% - 40px)}
+.trow{border-bottom:1px solid var(--line);padding:12px 0}
+.trow.bad{background:color-mix(in srgb,var(--hot) 14%,transparent);border-radius:12px;border:2px solid var(--hot);padding:12px;margin:10px 0}
+.tl{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.tl .nm{flex:1 1 150px;font-weight:600}
+.tin{display:flex;align-items:center;gap:6px;flex:none}
+.tin button{width:48px;height:48px;border:2px solid var(--line);border-radius:12px;background:var(--bg);font-size:22px;font-weight:700}
+.tin input{width:88px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
+.lim{color:var(--mute);font-size:14px;margin:4px 0 0}
+.act{font-size:15px;margin:10px 0 8px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.add{background:none;border:2px dashed var(--line);border-radius:12px;min-height:48px;padding:8px 14px;font-weight:600;margin:12px 8px 0 0}
+.sec{margin:18px 0 0;font-family:"Space Grotesk",Inter,sans-serif;font-weight:700}
+.sr{display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--line);padding:8px 0}
+.sr label{flex:1;font-size:15px;overflow-wrap:anywhere}
+.sr input{width:96px;text-align:center;flex:none}
+.sr span{width:32px;flex:none;color:var(--mute);font-size:14px}
+.by{margin-top:14px}.by label{display:block;font-weight:600;font-size:15px;margin-bottom:6px}
+.rt{width:100%;border-collapse:collapse;font-size:14px;background:var(--card);border-radius:12px}
+.rt th,.rt td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
+.rt .f{color:var(--hot);font-weight:700}
+.back{background:none;border:0;padding:0;min-height:44px;font-weight:600;text-decoration:underline}
+@media print{header,.noprint,.toast{display:none!important}body{background:#fff;color:#000}.wrap{max-width:none;padding:0}}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -103,7 +133,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 <body>
 
 <header><div class="wrap">
-  <div><h1>CARTEL questions</h1><p id="sub">Answer with a line or a photo. It takes a minute.</p></div>
+  <div><h1>CARTEL team</h1><p id="sub">Daily checks, stock counts and questions.</p></div>
   <button class="who" id="who" hidden>Change</button>
 </div></header>
 <main class="wrap">
@@ -119,10 +149,13 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
     </form>
   </section>
   <section id="pick" hidden>
-    <p class="lead">Who are you?</p>
+    <p class="lead">Daily checks: where do you work?</p>
+    <div class="roles" id="areas"></div>
+    <p class="lead">Questions from the office</p>
     <div class="roles" id="roles"></div>
   </section>
   <section id="mine" hidden></section>
+  <section id="area" hidden></section>
 </main>
 <div class="toast" id="toast" hidden></div>
 <script>
@@ -142,6 +175,8 @@ const draft=id=>{if(!drafts.has(id))drafts.set(id,{text:'',photos:[]});return dr
 
 const API='https://script.google.com/macros/s/AKfycbwUc1i5RXxWqUGIeLVsPG-UoqT1Ur0PptaG40nIePo2S_fXVteUAkWWUIrIYrkmzJnu3w/exec';
 async function call(fn,...args){const r=await fetch(API,{method:'POST',body:JSON.stringify({fn,args}),headers:{'Content-Type':'text/plain;charset=utf-8'},credentials:'omit',redirect:'follow'});const j=await r.json();if(!j.ok)throw new Error(j.error);return j.data}
+const AREAS=[{k:'a-kitchen',n:'Kitchen'},{k:'a-bar',n:'Bar'},{k:'a-service',n:'Service'},{k:'a-lounge',n:'Lounge'},{k:'a-manager',n:'Manager'},{k:'a-records',n:'Records'}];
+let openForm=null;
 function toast(t){const el=$('#toast');el.textContent=t;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,2600)}
 function setStatus(t,warn){const s=$('#status');s.textContent=t||'';s.hidden=!t;s.classList.toggle('warn',!!warn)}
 const MON={Jan:1,Feb:2,Mar:3,Apr:4,May:5,Jun:6,Jul:7,Aug:8,Sep:9,Oct:10,Nov:11,Dec:12};
@@ -230,10 +265,13 @@ function renderMine(){
 }
 function show(){
   const gated=!pin||!name;
+  const ar=!gated&&AREAS.find(a=>a.k===role);
   const picked=!gated&&ROLES.some(r=>r.k===role);
-  $('#gate').hidden=!gated;$('#pick').hidden=gated||picked;$('#mine').hidden=!picked;$('#who').hidden=!picked;
+  $('#area').hidden=!ar;
+  $('#gate').hidden=!gated;$('#pick').hidden=gated||picked||!!ar;$('#mine').hidden=!picked;$('#who').hidden=!(picked||ar);
+  if(ar){$('#who').textContent=ar.n+' · change';renderArea();return}
   if(picked){$('#who').textContent=ROLES.find(r=>r.k===role).n+' · change';renderMine()}
-  else if(!gated)renderRoles();
+  else if(!gated){renderRoles();renderAreas()}
   else{$('#nm').value=name;}
 }
 
@@ -254,7 +292,7 @@ async function load(){
 
 $('#gateForm').addEventListener('submit',e=>{e.preventDefault();name=$('#nm').value.trim();pin=$('#pin').value.trim();if(!name||!pin)return;store.set('cartel-name',name);store.set('cartel-pin',pin);$('#gateErr').hidden=true;load()});
 $('#roles').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b)return;role=b.dataset.r;store.set('cartel-role',role);openId=null;show();scrollTo(0,0)});
-$('#who').addEventListener('click',()=>{role='';store.set('cartel-role','');show();scrollTo(0,0)});
+$('#who').addEventListener('click',()=>{role='';openForm=null;store.set('cartel-role','');show();scrollTo(0,0)});
 const mine=$('#mine');
 mine.addEventListener('focusout',()=>setTimeout(()=>{const f=document.activeElement;if(dirty&&!(f&&f.matches('textarea,input[type=text]')))renderMine()},0));
 mine.addEventListener('click',e=>{
@@ -324,6 +362,269 @@ async function pass(id,card,to){
     renderMine();
   }catch(e){card.querySelectorAll('[data-to]').forEach(b=>b.disabled=false);err(id,'Could not pass it on. Check your internet and try again.')}
 }
+// ---------- Daily checks, temperatures and stock counts ----------
+// The lists themselves live in the Questions tab as hidden rows (chk-, temp-, stock-), one item per line in "details".
+// Every send is one new row in the Answers tab; nothing already sent is ever changed.
+// Limits: Dubai Food Code 2013.
+const KIND={
+  fridge:{n:'Fridge',max:5,bad:'TOO WARM',lim:'5°C or colder',act:'Move the food to a cold fridge, tell the manager, and measure again in 30 minutes.',did:['Moved the food','Told the manager','Thrown away'],again:1},
+  freezer:{n:'Freezer',max:-18,neg:1,bad:'TOO WARM',lim:'-18°C or colder',act:'Keep the door closed, tell the manager, and measure again in 30 minutes.',did:['Door kept closed','Told the manager','Moved the food'],again:1},
+  hot:{n:'Hot food',min:60,bad:'TOO COLD',lim:'60°C or hotter',act:'Ask the chef. Reheat above 75°C, only once, or throw it away.',did:['Reheated above 75°C','Thrown away','Asked the chef'],again:1},
+  cook:{n:'Cooked food',min:75,bad:'TOO COLD',lim:'75°C or hotter in the middle',act:'Cook it longer and measure again before serving.',did:['Cooked longer','Thrown away'],again:1},
+  dchill:{n:'Chilled delivery',max:5,bad:'TOO WARM',lim:'5°C or colder',act:'Refuse the item and tell the manager.',did:['Refused','Told the manager']},
+  dfrozen:{n:'Frozen delivery',max:-10,neg:1,bad:'TOO WARM',lim:'-10°C or colder',act:'Refuse the item and tell the manager.',did:['Refused','Told the manager']},
+  cool2:{n:'Cooling, after 2 hours',max:20,bad:'TOO WARM',lim:'20°C or colder 2 hours after cooking',act:'Ask the chef. Normally it must be thrown away.',did:['Thrown away','Asked the chef']},
+  cool6:{n:'Cooling, 4 hours later',max:5,bad:'TOO WARM',lim:'5°C or colder 4 hours after that',act:'Ask the chef. Normally it must be thrown away.',did:['Thrown away','Asked the chef']}
+};
+const okTemp=(k,v)=>KIND[k].max!=null?v<=KIND[k].max:v>=KIND[k].min;
+const TEMPS={
+  fridges:{kinds:['fridge','freezer'],slots:[['9 AM',14,9],['5 PM',22,17],['Closing',99,26]],t:'Fridges and freezers'},
+  hot:{kinds:['hot'],slots:[['1 PM',17,13],['8 PM',99,20]],t:'Hot food waiting to be served',ph:'Which food?'},
+  cook:{kinds:['cook'],slots:[['Lunch',17,15],['Dinner',99,23]],t:'Cooked chicken, meat or fish',ph:'Which dish?'},
+  delivery:{kinds:['dchill','dfrozen'],t:'Delivery temperature',ph:'Supplier and item'},
+  cooling:{kinds:['cool2','cool6'],t:'Cooling cooked food',ph:'Which food?'}
+};
+const pad=v=>String(v).padStart(2,'0');
+function dubai(d=new Date()){const o={};for(const p of new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Dubai',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(d))o[p.type]=p.value;return {date:`${o.year}-${o.month}-${o.day}`,h:+o.hour,m:+o.minute,at:`${o.year}-${o.month}-${o.day} ${o.hour}:${o.minute}`}}
+const addDays=(day,n)=>new Date(Date.parse(day+'T00:00:00Z')+n*864e5).toISOString().slice(0,10);
+const dow=day=>new Date(day+'T00:00:00Z').getUTCDay();
+const nice=day=>new Intl.DateTimeFormat('en-GB',{timeZone:'UTC',weekday:'short',day:'numeric',month:'short'}).format(new Date(day+'T00:00:00Z'));
+// The working day runs from 5 AM to 5 AM, so a closing list sent at 2:30 AM belongs to the evening before.
+function work(){const n=dubai(),late=n.h<5;return {day:late?addDays(n.date,-1):n.date,h:n.h+n.m/60+(late?24:0),at:n.at}}
+const clean=v=>String(v||'').replace(/[|\n\r]+/g,' ').replace(/\s+/g,' ').trim();
+const normAt=v=>{const m=String(v||'').match(/^(\d{4}-\d{2}-\d{2}) (\d{1,2}):(\d{2})/);return m?`${m[1]} ${pad(m[2])}:${m[3]}`:String(v||'')};
+function parseRec(a,i){const L=String(a.text||'').split('\n'),h=(L[0]||'').match(/^Day (\d{4}-\d{2}-\d{2})(?: · (.*))?$/);return {qid:a.qid,at:normAt(a.at),name:a.name,i,photos:a.photos||0,day:h?h[1]:normAt(a.at).slice(0,10),slot:h&&h[2]||'',lines:h?L.slice(1):L}}
+function recs(prefix){const out=[];for(const [q,l] of A)if(q.startsWith(prefix))l.forEach((a,i)=>out.push(parseRec(a,i)));return out.sort((x,y)=>x.at<y.at?-1:x.at>y.at?1:x.i-y.i)}
+function tline(s){const p=s.split(' | ');if(!KIND[p[0]])return null;const g=k=>{const f=p.find(x=>x.startsWith(k+': '));return f?f.slice(k.length+2):''};return {k:p[0],n:p[1],v:p[2]===''||p[2]==='not measured'?null:+p[2],ok:p[3]==='OK',did:g('did'),again:g('again')}}
+function isOpen(id,slot){return !!openForm&&openForm.id===id&&openForm.slot===slot}
+
+// Unsent entries stay on the phone until they are sent.
+let F={};try{F=JSON.parse(store.get('cartel-forms')||'{}')||{}}catch(e){F={}}
+for(const k in F)if(!F[k]||Date.now()-(F[k].t||0)>12*864e5)delete F[k];
+function saveF(){store.set('cartel-forms',JSON.stringify(F))}
+function form(id,slot,init){const k=id+'#'+slot;if(!F[k])F[k]=Object.assign({t:Date.now(),by:name},init());return F[k]}
+
+function units(area){
+  const q=Q.get('temp-'+area),cfg=(q&&q.list||[]).map(x=>x.split('|').map(s=>s.trim())).filter(x=>KIND[x[0]]&&x[1]);
+  if(cfg.length)return {fixed:true,list:cfg.map(x=>({k:x[0],n:x[1]}))};
+  const m=new Map(),from=addDays(work().day,-14);
+  for(const r of recs('temp-'+area))if(r.qid==='temp-'+area&&r.day>=from)for(const s of r.lines){const l=tline(s);if(l&&l.n)m.set(l.k+l.n.toLowerCase(),{k:l.k,n:l.n})}
+  return {fixed:false,list:[...m.values()]};
+}
+const newRow=(k,n)=>({k,n:n||'',v:'',neg:KIND[k].neg?1:0,did:[],v2:'',neg2:KIND[k].neg?1:0,own:!n});
+const val=(v,neg)=>{const s=String(v).trim().replace(',','.');if(!/^\d+(\.\d+)?$/.test(s))return null;const n=+s;return n&&neg?-n:n};
+const badNum=r=>[[r.v,r.neg],[r.v2,r.neg2]].some(([v,g])=>{if(!String(v).trim())return false;const n=val(v,g);return n===null||n<-45||n>150});
+
+function openAgain(area){ // readings outside the limit that nobody has measured again
+  const lim=dubai(new Date(Date.now()-864e5)).at,m=new Map();
+  for(const r of recs('temp-')){
+    if(r.at<lim||!(r.qid==='temp-'+area||r.qid.startsWith('temp-'+area+'-')||r.qid==='temp-again-'+area))continue;
+    for(const s of r.lines){const l=tline(s);if(!l||l.v===null||!KIND[l.k].again)continue;const key=l.k+'#'+l.n;const good=l.ok||/OK$/.test(l.again)||/Thrown away/.test(l.did);if(good)m.delete(key);else m.set(key,{k:l.k,n:l.n,v:l.v,at:r.at})}
+  }
+  return [...m.values()];
+}
+function tempQid(area,type){return type==='fridges'?'temp-'+area:'temp-'+area+'-'+type}
+function slotNow(type){const h=work().h,s=TEMPS[type].slots;return s?s.find(x=>h<x[1])[0]:'any'}
+function sentSlot(id,day,slot){return recs(id).filter(r=>r.qid===id&&r.day===day&&(!slot||r.slot===slot)).pop()}
+const sig=r=>`Sent ${r.at.slice(11)} by ${r.name||'?'}`;
+
+function sundayOf(day){const d=dow(day);return addDays(day,d<=3?-d:7-d)}
+function monthOf(day){return +day.slice(8)<=5?addDays(day.slice(0,8)+'01',-1).slice(0,7):day.slice(0,7)}
+const lastOf=m=>addDays(addDays(m+'-28',4).slice(0,8)+'01',-1);
+function stockInfo(q){
+  const w=work(),week=q.id==='stock-week',start=(String(q.def||'').match(/starts (\d{4}-\d{2}-\d{2})/)||[])[1]||'';
+  const due=week?sundayOf(start&&w.day<start?start:w.day):lastOf(monthOf(start&&w.day<start?start:w.day));
+  return {due,slot:(week?'week ':'month ')+due,wait:!!(start&&w.day<addDays(start,week?-1:0)),rec:recs(q.id).filter(r=>r.qid===q.id&&r.slot===(week?'week ':'month ')+due).pop(),today:w.day};
+}
+
+function areaDefs(k){ // everything one area has to do today
+  const a=k.slice(2),w=work(),out=[];
+  if(a==='kitchen'||a==='bar'){
+    for(const t of a==='kitchen'?['fridges','hot','cook','delivery','cooling']:['fridges','delivery']){
+      const id=tempQid(a,t),T=TEMPS[t];if(!Q.get(id))continue;const slot=slotNow(t);
+      const rec=T.slots?sentSlot(id,w.day,slot):null,s=T.slots&&T.slots.find(x=>x[0]===slot);
+      out.push({id,slot,type:'temp',t,title:T.t,rec,due:!!s&&!rec&&w.h>=s[2]-1,late:!!s&&!rec&&w.h>=s[2]+1,sub:s?(rec?sig(rec):slot+' check'):'When it happens'});
+    }
+  }
+  for(const e of ['open','close']){const q=Q.get('chk-'+a+'-'+e);if(!q)continue;const rec=sentSlot(q.id,w.day);
+    out.push({id:q.id,slot:'list',type:'list',title:q.title,rec,due:!rec&&(e==='open'?w.h<14:w.h>=23),late:!rec&&e==='open'&&w.h>=9&&w.h<17,sub:rec?sig(rec):e==='open'?(w.h>=17?'Not sent today':'Due 9 AM'):'When you close'})}
+  for(const q of [...Q.values()].filter(q=>q.id.startsWith('stock-')&&q.role===a).sort((x,y)=>x.ord-y.ord)){
+    const s=stockInfo(q);out.push({id:q.id,slot:s.slot,type:'stock',title:q.title,rec:s.rec,wait:s.wait,due:!s.rec&&!s.wait&&s.today>=s.due,late:!s.rec&&!s.wait&&s.today>s.due,sub:s.rec?sig(s.rec):(s.wait?'Starts ':'Due ')+nice(s.due)})}
+  return out;
+}
+function renderAreas(){
+  $('#areas').innerHTML=AREAS.map(a=>{
+    let t='Look back or print',n=0;
+    if(a.k!=='a-records'){n=loaded?areaDefs(a.k).filter(d=>d.due).length+openAgain(a.k.slice(2)).length:0;t=!loaded?'…':n?n+' to do now':'Nothing due now'}
+    return `<button class="role" data-r="${a.k}"><b>${a.n}</b><span class="${n?'n':''}">${t}</span></button>`}).join('');
+}
+const byHtml=f=>`<div class="by"><label>Your name</label><input class="fld" data-by value="${esc(f.by||'')}" autocomplete="name"></div>`;
+const photosHtml=id=>{const d=draft(id);return `<div class="thumbs">${d.photos.map((p,j)=>`<figure class="${p.up?'up':''}"><img alt="Photo ${j+1}" src="${esc(p.local)}"><button class="x" data-rm="${j}" aria-label="Remove photo">×</button></figure>`).join('')}</div>`};
+
+function listBody(d){
+  const q=Q.get(d.id),f=form(d.id,work().day,()=>({on:{},ex:{},why:''})),a=role.slice(2),isClose=d.id.endsWith('-close');
+  const items=listItems(q),rows=items.map((x,i)=>{
+    let hint='';if(x.tag==='temp'){const w=work(),T=sentSlot('temp-'+a,w.day,isClose?'Closing':'9 AM');if(!T){f.on[i]=0;hint='<small>Not written yet. Tap to open the temperatures.</small>'}else f.on[i]=1}
+    const ex=x.tag==='cash'?`<input class="fld extra" inputmode="decimal" data-ex="${i}" placeholder="Cash counted, AED" aria-label="Cash counted" value="${esc(f.ex[i]||'')}">`:x.tag==='note'?`<input class="fld extra" data-ex="${i}" placeholder="Write what (or: nothing)" aria-label="${esc(x.t)}" value="${esc(f.ex[i]||'')}">`:'';
+    return `<button class="tick" role="checkbox" aria-checked="${!!f.on[i]}" data-tick="${i}"><i>✓</i><span>${esc(x.t)}${hint}</span></button>${ex}`}).join('');
+  return rows+`<div class="act" data-whybox ${f.ask?'':'hidden'}><b>Some lines are not ticked.</b> Please write why, then send.<textarea data-why aria-label="Why not done">${esc(f.why)}</textarea></div>`;
+}
+function listItems(q){return q.list.filter(x=>x.trim()).map(x=>{const m=x.match(/^(temp|cash|note): *(.*)$/);return m?{tag:m[1],t:m[2]}:{t:x.trim()}})}
+
+function tempForm(d){return form(d.id,work().day+' '+d.slot,()=>{const u=d.t==='fridges'?units(role.slice(2)).list:[];return {rows:u.length?u.map(x=>newRow(x.k,x.n)):[newRow(TEMPS[d.t].kinds[0])]}})}
+function trowHtml(r,i,T,fixed){
+  const K=KIND[r.k],v=val(r.v,r.neg),bad=v!==null&&!okTemp(r.k,v);
+  const kinds=r.own&&T.kinds.length>1?`<div class="chips">${T.kinds.map(k=>`<button class="chip" data-kind="${k}" aria-pressed="${r.k===k}">${KIND[k].n}</button>`).join('')}</div>`:'';
+  const nm=r.own?`<input class="fld nm" data-nm placeholder="${esc(T.ph||'Name, for example: Big fridge, level 5')}" aria-label="Name" value="${esc(r.n)}">`:`<span class="nm">${esc(r.n)}</span>`;
+  const tin=(v,g,n)=>`<span class="tin"><button data-sign="${n}" aria-label="Plus or minus">${g?'−':'+'}</button><input class="fld" inputmode="decimal" data-v="${n}" aria-label="Temperature" value="${esc(v)}">°C</span>`;
+  return `<div class="trow ${bad?'bad':''}" data-i="${i}">${kinds}<div class="tl">${nm}${tin(r.v,r.neg,1)}</div><p class="lim">${K.n}: must be ${K.lim}</p>
+  <div data-badbox ${bad?'':'hidden'}><p class="act"><b>${K.bad==='TOO WARM'?'Too warm.':'Too cold.'}</b> ${esc(K.act)}</p><p class="lim">What did you do?</p><div class="chips">${K.did.map(c=>`<button class="chip" data-did="${esc(c)}" aria-pressed="${r.did.includes(c)}">${esc(c)}</button>`).join('')}</div>${K.again?`<div class="tl"><span class="nm">Second measurement</span>${tin(r.v2,r.neg2,2)}</div><p class="lim">You can send now and measure again later. The app will remind you here.</p>`:''}</div></div>`;
+}
+function tempBody(d){
+  const T=TEMPS[d.t],f=tempForm(d),u=d.t==='fridges'?units(role.slice(2)):{fixed:false};
+  const add=u.fixed?'':d.t==='fridges'?`<button class="add" data-add="fridge">+ Fridge</button><button class="add" data-add="freezer">+ Freezer</button>`:`<button class="add" data-add="${T.kinds[0]}">+ Add another</button>`;
+  const intro=d.t==='fridges'&&!u.fixed?'<p class="note">Write the name of every fridge and freezer once. Next time the app will remember them.</p>':d.t==='cook'?'<p class="def">One dish of chicken, meat or fish in each shift. Measure in the middle of the thickest part.</p>':'';
+  return intro+f.rows.map((r,i)=>trowHtml(r,i,T,u.fixed)).join('')+add+`<p class="def" style="margin-top:12px">Food that was too warm and nobody knows how long: throw it away and take a photo.</p>${photosHtml(d.id)}<div class="acts"><label class="photo">${camSvg}Photo<input type="file" accept="image/&#42;" data-file></label></div>`;
+}
+const stockItems=q=>q.list.filter(x=>x.trim()).map(x=>{if(x.startsWith('# '))return {h:x.slice(2)};const p=x.split('|').map(s=>s.trim());return {c:p[0],n:p[1],u:p[2]||''}});
+function stockBody(d){
+  const q=Q.get(d.id),f=form(d.id,d.slot,()=>({n:{},also:''}));
+  return `<p class="def">Write what is really there. Nothing left? Write 0. What you type is kept on this phone until you send it.</p>`+(q.note?`<p class="note">${esc(q.note)}</p>`:'')+stockItems(q).map((x,i)=>x.h?`<p class="sec">${esc(x.h)}</p>`:`<div class="sr"><label for="s${i}">${esc(x.n)}</label><input class="fld" id="s${i}" inputmode="decimal" data-s="${i}" value="${esc(f.n[i]||'')}"><span>${esc(x.u)}</span></div>`).join('')+`<p class="sec">Anything not on the list?</p><textarea data-also placeholder="Item and quantity, one per line" aria-label="Other items">${esc(f.also)}</textarea>`;
+}
+function recHtml(r){
+  if(r.qid.startsWith('stock-')){
+    const prev=recs(r.qid).filter(x=>x.qid===r.qid&&x.slot<r.slot).pop(),pm=new Map((prev?prev.lines:[]).map(s=>s.split(' | ')).filter(p=>p.length>=4).map(p=>[p[0]+p[1],p[2]]));
+    const rows=r.lines.map(s=>s.split(' | '));
+    return `<table class="rt"><tr><th>Item</th><th>Last count</th><th>This count</th></tr>${rows.map(p=>p.length>=4?`<tr><td>${esc(p[1])}</td><td>${esc(pm.get(p[0]+p[1])||'')}</td><td>${esc(p[2])} ${esc(p[3])}</td></tr>`:`<tr><td colspan="3">${esc(p.join(' '))}</td></tr>`).join('')}</table>`}
+  if(r.qid.startsWith('temp-'))return `<table class="rt"><tr><th>Where</th><th>°C</th><th>Result</th></tr>${r.lines.map(tline).filter(Boolean).map(l=>`<tr><td>${esc(l.n)}<br><small>${KIND[l.k].n}</small></td><td>${l.v===null?'not measured':l.v}</td><td class="${l.ok||l.v===null?'':'f'}">${l.v===null?'':l.ok?'OK':KIND[l.k].bad==='TOO WARM'?'Too warm':'Too cold'}${l.did?`<br>${esc(l.did)}`:''}${l.again?`<br>Second: ${esc(l.again)}`:''}</td></tr>`).join('')}</table>`;
+  return `<div class="list" style="max-height:none">${r.lines.map(x=>`<div>${esc(x.replace(/^\[x\]/,'✓').replace(/^\[ \]/,'✗').replace(/\(cash: [^)]*\)/,'(amount written)'))}</div>`).join('')}</div>`;
+}
+let recDays=7,recType='all';
+function renderRecords(el){
+  const from=addDays(work().day,1-recDays),pre=recType==='all'?['chk-','temp-','stock-']:[recType];
+  const l=pre.flatMap(recs).filter(r=>r.day>=from).sort((a,b)=>a.at<b.at?1:-1);
+  const b=(k,v,t)=>`<button class="chip" data-${k}="${v}" aria-pressed="${String(k==='days'?recDays:recType)===String(v)}">${t}</button>`;
+  let h=`<div class="noprint"><h2>Records</h2><div class="chips">${b('days',1,'Today')+b('days',7,'7 days')+b('days',31,'31 days')+b('days',366,'1 year')}</div><div class="chips">${b('rtype','all','All')+b('rtype','temp-','Temperatures')+b('rtype','chk-','Checklists')+b('rtype','stock-','Stock counts')}</div><button class="add" data-print>Print or save as PDF</button></div><h2>CARTEL Restaurant, ${nice(from)} ${from.slice(0,4)} to ${nice(work().day)} ${work().day.slice(0,4)}</h2>`;
+  if(!l.length)h+='<div class="empty">Nothing sent in these days.</div>';
+  let day='';for(const r of l){if(r.day!==day){day=r.day;h+=`<h2>${nice(day)}</h2>`}const q=Q.get(r.qid);h+=`<div style="margin:0 0 18px"><b>${esc(q?q.title:r.qid.startsWith('temp-again-')?'Measured again':r.qid)}</b>${r.slot&&!/^(week|month) /.test(r.slot)?' · '+esc(r.slot):''}<p class="lim" style="margin-bottom:6px">${esc(r.at)} · ${esc(r.name)}${r.photos?` · ${r.photos} photo${r.photos>1?'s':''}`:''}</p>${recHtml(r)}</div>`}
+  el.innerHTML=h;
+}
+function sendLabel(d){
+  if(d.type==='list'){const q=Q.get(d.id),f=form(d.id,work().day,()=>({on:{},ex:{},why:''})),it=listItems(q),n=it.filter((x,i)=>f.on[i]).length;return `Send (${n} of ${it.length} done)`}
+  if(d.type==='stock'){const f=form(d.id,d.slot,()=>({n:{},also:''})),it=stockItems(Q.get(d.id)),n=it.filter((x,i)=>!x.h&&String(f.n[i]||'').trim()).length;return `Send (${n} of ${it.filter(x=>!x.h).length} counted)`}
+  return 'Send';
+}
+const formOf=d=>d.type==='list'?form(d.id,work().day,()=>({on:{},ex:{},why:''})):d.type==='temp'?tempForm(d):d.type==='again'?form('again',d.slot,()=>({rows:[newRow(d.k,d.n)]})):form(d.id,d.slot,()=>({n:{},also:''}));
+let cur=[];
+function renderArea(){
+  const el=$('#area'),fo=document.activeElement;
+  if(fo&&el.contains(fo)&&fo.matches('textarea,input'))return;
+  if(!loaded){el.innerHTML='';return}
+  if(role==='a-records')return renderRecords(el);
+  const a=role.slice(2),ag=openAgain(a).map(x=>({id:'temp-again-'+a,slot:x.k+'#'+x.n,type:'again',k:x.k,n:x.n,due:true,title:'Measure again: '+x.n,sub:`${x.v}°C at ${x.at.slice(11)}. ${KIND[x.k].lim}`}));
+  cur=[...ag,...areaDefs(role)];
+  const w=work(),card=d=>{const o=isOpen(d.id,d.slot),done=!!d.rec,f=o&&!d.wait&&(!done||openForm.redo)?formOf(d):null;
+    const more=done&&(d.type==='stock'||(d.type==='temp'&&d.t!=='fridges'))?`<button class="pass" data-redo>${d.type==='stock'?'Something wrong? Count again':'Add another one'}</button>`:'';
+    const body=!o?'':d.wait?'<p class="def">The app count is not open yet. Please use the Excel file until then.</p>':f?(d.type==='list'?listBody(d):d.type==='temp'?tempBody(d):d.type==='again'?trowHtml(f.rows[0],0,{kinds:[d.k]},true):stockBody(d))+byHtml(f)+`<div class="acts"><button class="send" data-go>${sendLabel(d)}</button></div><p class="err" data-err hidden></p>`:recHtml(d.rec)+more;
+    return `<article class="card ${o?'open':''} ${done?'sent':''}" data-k="${esc(d.id+'~'+d.slot)}"><button class="head" data-tog aria-expanded="${o}"><span class="num">${done?'✓':d.type==='again'?'!':'·'}</span><span class="tx"><b>${esc(d.title)}</b><span class="st ${done?'ok':d.due?'due':''}">${esc(d.sub)}${d.late?' · late':''}</span></span>${chevSvg}</button><div class="body" ${o?'':'hidden'}>${body}</div></article>`};
+  const now=cur.filter(d=>d.due&&!d.rec),rest=cur.filter(d=>!d.rec&&!d.due),sent=cur.filter(d=>d.rec);
+  el.innerHTML=`<div class="prog"><div class="big">${now.length} <small>to do now · ${nice(w.day)}</small></div></div>`+(now.length?now.map(card).join(''):'<div class="empty">Nothing due right now. Thank you!</div>')+(rest.length?'<h2>Later, or when it happens</h2>'+rest.map(card).join(''):'')+(sent.length?'<h2>Sent today</h2>'+sent.map(card).join(''):'');
+  saveF();
+}
+const area=$('#area');
+$('#areas').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b)return;role=b.dataset.r;store.set('cartel-role',role);openForm=null;show();scrollTo(0,0)});
+const defOf=el=>{const c=el.closest('.card');return c&&cur.find(d=>d.id+'~'+d.slot===c.dataset.k)};
+function areaErr(c,t){const e=c.querySelector('[data-err]');e.textContent=t;e.hidden=!t}
+function redraw(){if(document.activeElement&&area.contains(document.activeElement))document.activeElement.blur();renderArea()}
+area.addEventListener('click',e=>{
+  const t=s=>e.target.closest(s);let b;
+  if(b=t('[data-days]')){recDays=+b.dataset.days;return redraw()}
+  if(b=t('[data-rtype]')){recType=b.dataset.rtype;return redraw()}
+  if(t('[data-print]'))return window.print();
+  const d=defOf(e.target);if(!d)return;const c=t('.card');
+  if(t('[data-tog]')){openForm=isOpen(d.id,d.slot)?null:{id:d.id,slot:d.slot};redraw();if(openForm){const n=[...area.querySelectorAll('.card')].find(x=>x.dataset.k===d.id+'~'+d.slot);n&&n.scrollIntoView({block:'start',behavior:'smooth'})}return}
+  if(t('[data-redo]')){openForm.redo=true;return redraw()}
+  if(t('[data-go]'))return sendCheck(d,c,t('[data-go]'));
+  if(!c.querySelector('[data-go]'))return;
+  const f=formOf(d);
+  if(b=t('[data-tick]')){const i=b.dataset.tick;
+    if(listItems(Q.get(d.id))[i].tag==='temp'){if(!f.on[i]){const x=cur.find(y=>y.t==='fridges');if(x){openForm={id:x.id,slot:x.slot};redraw();scrollTo(0,0)}}return}
+    f.on[i]=f.on[i]?0:1;b.setAttribute('aria-checked',!!f.on[i]);c.querySelector('[data-go]').textContent=sendLabel(d);saveF();return}
+  if(b=t('[data-rm]')){draft(d.id).photos.splice(+b.dataset.rm,1);return redraw()}
+  if(b=t('[data-add]')){const r=newRow(b.dataset.add);f.rows.push(r);return redraw()}
+  const row=t('.trow');if(!row)return;const r=f.rows[+row.dataset.i];
+  if(b=t('[data-kind]')){r.k=b.dataset.kind;r.neg=r.neg2=KIND[r.k].neg?1:0;r.did=[];return redraw()}
+  if(b=t('[data-did]')){const x=b.dataset.did;r.did=r.did.includes(x)?r.did.filter(y=>y!==x):[...r.did,x];b.setAttribute('aria-pressed',r.did.includes(x));saveF();return}
+  if(b=t('[data-sign]')){const k=b.dataset.sign==='1'?'neg':'neg2';r[k]=r[k]?0:1;b.textContent=r[k]?'−':'+';mark(row,r);saveF()}
+});
+function mark(row,r){const v=val(r.v,r.neg),bad=v!==null&&!okTemp(r.k,v);row.classList.toggle('bad',bad);row.querySelector('[data-badbox]').hidden=!bad}
+area.addEventListener('input',e=>{
+  const x=e.target,d=defOf(x);if(!d)return;const f=formOf(d),c=x.closest('.card');
+  if(x.matches('[data-by]'))f.by=x.value;
+  else if(x.matches('[data-ex]')){f.ex[x.dataset.ex]=x.value;const i=x.dataset.ex;if(x.value.trim()&&!f.on[i]){f.on[i]=1;c.querySelector(`[data-tick="${i}"]`).setAttribute('aria-checked','true')}}
+  else if(x.matches('[data-why]'))f.why=x.value;
+  else if(x.matches('[data-also]'))f.also=x.value;
+  else if(x.matches('[data-s]'))f.n[x.dataset.s]=x.value;
+  else{const row=x.closest('.trow');if(row){const r=f.rows[+row.dataset.i];if(x.matches('[data-nm]'))r.n=x.value;else if(x.dataset.v){r[x.dataset.v==='1'?'v':'v2']=x.value.replace(/^\s*[-−]/,()=>{r[x.dataset.v==='1'?'neg':'neg2']=1;const b=row.querySelector(`[data-sign="${x.dataset.v}"]`);b.textContent='−';return ''});mark(row,r)}}}
+  saveF();const go=c.querySelector('[data-go]');if(go&&d.type!=='temp'&&d.type!=='again')go.textContent=sendLabel(d);
+});
+area.addEventListener('change',async e=>{
+  if(!e.target.matches('[data-file]'))return;const d=defOf(e.target),files=[...e.target.files];
+  for(const file of files){const p={local:URL.createObjectURL(file),up:true};draft(d.id).photos.push(p);redraw();
+    try{p.url=await call('uploadPhoto',pin,d.id,await toJpeg(file),'image/jpeg',name);p.up=false}catch(x){draft(d.id).photos.splice(draft(d.id).photos.indexOf(p),1);toast('Photo did not upload. Please try again.')}
+    redraw()}
+});
+function compose(d,f){ // returns {text} or {err}
+  const w=work();
+  if(d.type==='list'){
+    const it=listItems(Q.get(d.id)),miss=it.filter((x,i)=>!f.on[i]);
+    for(let i=0;i<it.length;i++)if(it[i].tag==='cash'&&f.on[i]&&val(f.ex[i]||'',0)===null)return {err:'Please write the cash amount in numbers, for example 1250.50.'};
+    if(miss.length&&!clean(f.why)){f.ask=1;return {err:'Tick what is done. If something is not done, write why.',redraw:1}}
+    return {text:`Day ${w.day} · ${it.length-miss.length} of ${it.length} done\n`+it.map((x,i)=>`[${f.on[i]?'x':' '}] ${x.t}`+(clean(f.ex[i])?` (${x.tag==='cash'?'cash: '+val(f.ex[i],0)+' AED':clean(f.ex[i]).slice(0,300)})`:'')).join('\n')+(miss.length?'\nNot done because: '+clean(f.why).slice(0,600):'')};
+  }
+  if(d.type==='stock'){
+    const it=stockItems(Q.get(d.id)),L=[],no=[];
+    for(let i=0;i<it.length;i++){const x=it[i];if(x.h)continue;const s=String(f.n[i]||'').trim();if(!s){no.push(x.n);continue}const v=val(s,0);if(v===null)return {err:`"${x.n}": please write only a number, for example 2.5.`};L.push(`${x.c} | ${x.n} | ${v} | ${x.u}`)}
+    if(!L.length)return {err:'Nothing is counted yet.'};
+    if(no.length&&f.sure!==no.length){f.sure=no.length;return {err:`${no.length} item${no.length>1?'s are':' is'} still empty: ${no.slice(0,4).join(', ')}${no.length>4?'…':''}. Fill them, or press Send again to send without them.`}}
+    const also=String(f.also||'').split('\n').map(clean).filter(Boolean).join('; ').slice(0,500);
+    return {text:`Day ${w.day} · ${d.slot}\n${L.join('\n')}`+(no.length?`\nNot counted (${no.length}): ${no.join('; ').slice(0,700)}`:'')+(also?`\nAlso: ${also}`:'')};
+  }
+  const rows=f.rows.filter(r=>clean(r.n)||String(r.v).trim());
+  if(!rows.some(r=>String(r.v).trim()))return {err:'Please write a temperature.'};
+  const L=[];
+  for(const r of rows){const n=clean(r.n).slice(0,80);
+    if(!n)return {err:'Please write the name next to each temperature.'};
+    if(badNum(r))return {err:`"${n}": please check the temperature. Write only a number, for example 4.5.`};
+    const v=val(r.v,r.neg);if(v===null){L.push(`${r.k} | ${n} | not measured | `);continue}
+    if(okTemp(r.k,v)){L.push(`${r.k} | ${n} | ${v} | OK`);continue}
+    if(!r.did.length)return {err:`"${n}" is outside the limit. Please tap what you did.`};
+    const v2=KIND[r.k].again?val(r.v2,r.neg2):null;
+    L.push(`${r.k} | ${n} | ${v} | ${KIND[r.k].bad} | did: ${r.did.join(', ')}`+(v2===null?'':` | again: ${v2} ${okTemp(r.k,v2)?'OK':KIND[r.k].bad}`));
+  }
+  const skipped=L.filter(x=>x.includes('| not measured |')).length;
+  if(skipped&&f.sure!==skipped){f.sure=skipped;return {err:`${skipped} without a temperature. Fill ${skipped>1?'them':'it'}, or press Send again to send without.`}}
+  return {text:`Day ${w.day} · ${d.type==='again'?'second measurement':d.slot==='any'?'as it happened':d.slot}\n${L.join('\n')}`};
+}
+async function sendCheck(d,c,btn){
+  const f=formOf(d),who=clean(f.by).slice(0,60);
+  if(!who)return areaErr(c,'Please write your name.');
+  if(draft(d.id).photos.some(p=>p.up))return areaErr(c,'The photo is still uploading. Please wait a moment.');
+  const r=compose(d,f);saveF();
+  if(r.err){if(r.redraw)c.querySelector('[data-whybox]').hidden=false;return areaErr(c,r.err)}
+  if(r.text.length>4900)return areaErr(c,'This is too long to send. Please make the notes shorter.');
+  areaErr(c,'');btn.disabled=true;btn.textContent='Sending…';
+  const urls=draft(d.id).photos.filter(p=>p.url).map(p=>p.url);
+  try{
+    await call('submit',pin,d.id,role.slice(2),r.text,who,urls);
+    for(const k in F)if(F[k]===f)delete F[k];
+    drafts.delete(d.id);if(!A.has(d.id))A.set(d.id,[]);
+    A.get(d.id).push({qid:d.id,text:r.text,photos:urls.length,name:who,at:work().at});
+    saveF();openForm=null;toast('Sent. Thank you!');redraw();scrollTo(0,0);
+  }catch(e){btn.disabled=false;btn.textContent=sendLabel(d);areaErr(c,'Could not send. Check your internet and press Send again. Nothing you wrote is lost.')}
+}
+setInterval(()=>{if(role.startsWith('a-')&&!document.hidden&&!openForm)renderArea()},6e4);
+
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&pin&&!drafts.size)load()});
 show();load();
 }
