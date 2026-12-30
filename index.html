@@ -4,32 +4,44 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CARTEL team</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space&#43;Grotesk:wght@500;700&amp;display=swap" rel="stylesheet">
+<meta name="theme-color" content="#f6e3e3">
+<link rel="icon" href="img/logo.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/G-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/G-Bold.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--card:light-dark(#fff,#0d3242);--ink:light-dark(#06222e,#e8f6fb);--mute:light-dark(#47616c,#9fbfcb);--line:light-dark(#b9dbe6,#1d4d60);--hot:#ff2e7e;--hotink:#fff;--ok:light-dark(#0b7a4b,#5fe0a4)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* Gillius ADF No2 (Arkandis, GPL with font exception), close to the CARTEL logo font */
+@font-face{font-family:"CC Gillius";font-weight:400 500;font-display:swap;src:url(fonts/G-Regular.woff2) format("woff2")}
+@font-face{font-family:"CC Gillius";font-weight:600 800;font-display:swap;src:url(fonts/G-Bold.woff2) format("woff2")}
+/* Tile colours: rose = to do now, green = sent or done, grey = the rest */
+:root{color-scheme:light;--bg:#fff;--card:#f5f5f4;--ink:#231f20;--mute:#5c6062;--line:#dededb;--edge:#8f8d8a;--hot:#a3253f;--hotink:#fff;--ok:#1c6340;--blue:#0d4777}
+.due,.todo{--card:#faeae7;--line:#e6c5be;--mute:#7a4a40}
+.sent,.fine{--card:#e4f4ea;--line:#bcdcc9;--mute:#456a55}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
-h1,h2,.big{font-family:"Space Grotesk",Inter,sans-serif}
+body{margin:0;min-height:100vh;background:radial-gradient(90% 420px at 85% 30px,#ffc3b0 0,#ffd9cb80 45%,transparent 100%),radial-gradient(75% 360px at 12% 20px,#dcd3f3 0,transparent 100%),linear-gradient(#f4f1f3 0,#fdf5ea 520px,#faf8f5 900px) #faf8f5;color:var(--ink);font:17.5px/1.45 "CC Gillius","Gill Sans","Gill Sans MT",system-ui,sans-serif;font-variant-ligatures:none;overflow-x:clip}
 button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
-:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
-.wrap{max-width:640px;margin:0 auto;padding:16px 16px 80px}
-header{background:#06222e;color:#e8f6fb}
-header .wrap{padding-bottom:18px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
-header h1{margin:0;font-size:32px;line-height:1.05;font-weight:700}
-header p{margin:4px 0 0;opacity:.8;font-size:15px}
-.who{background:transparent;border:2px solid currentColor;color:inherit;border-radius:999px;padding:8px 16px;min-height:44px;font-weight:600}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.wrap{max-width:660px;margin:0 auto}
+main.wrap{width:calc(100% - 20px);background:#fff;border-radius:22px;padding:14px 14px 32px;margin-bottom:48px;box-shadow:0 18px 50px -18px #6b3a2a40}
+@media(min-width:560px){main.wrap{padding:22px 26px 36px}}
+header{text-align:center}
+header .wrap{padding:22px 16px 20px;display:flex;flex-direction:column;align-items:center;gap:12px}
+header h1{margin:0;line-height:0}
+header img{display:block;margin:0 auto;width:132px;height:auto}
+.in header img{width:88px}.in #sub{display:none}
+header p{margin:10px 0 0;font-size:18px}
+.who{background:var(--ink);border:0;color:#fff;border-radius:999px;padding:8px 16px;min-height:44px;font-weight:600}
 .status{margin:12px 0 0;font-size:15px;color:var(--mute)}
-.status.warn{background:var(--card);border:2px solid var(--hot);border-radius:14px;padding:12px 14px;color:var(--ink)}
+.status.warn{background:#faeae7;border:0;border-radius:14px;padding:12px 14px;color:var(--ink)}
  
 .roles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:20px}
-.role{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:22px 16px;text-align:left;min-height:120px;display:flex;flex-direction:column;justify-content:space-between}
-.role b{font-family:"Space Grotesk",Inter,sans-serif;font-size:26px;line-height:1.1}
+.role{background:var(--card);border:0;border-radius:14px;padding:18px 16px;text-align:left;min-height:108px;display:flex;flex-direction:column;justify-content:space-between}
+.role b{font-size:25px;line-height:1.1}
 .role span{color:var(--mute);font-size:15px}
 .role span.n{color:var(--hot);font-weight:600}
-.lead{font-size:20px;margin:24px 0 0;font-weight:600}
+.lead{font-size:21px;line-height:1.25;margin:26px 2px 0;font-weight:700}
+.lead:first-child{margin-top:8px}
+.lead+.roles{margin-top:12px}
  
 .prog{margin:18px 0 6px}
 .prog .big{font-size:44px;line-height:1;font-weight:700}
@@ -37,12 +49,13 @@ header p{margin:4px 0 0;opacity:.8;font-size:15px}
 .bar{height:10px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:10px}
 .bar i{display:block;height:100%;background:var(--hot);border-radius:99px}
 h2{font-size:20px;margin:28px 0 10px}
-h2 small{font-family:Inter,sans-serif;color:var(--mute);font-weight:500;font-size:15px}
+h2 small{color:var(--mute);font-weight:500;font-size:15px}
  
-.card{background:var(--card);border-radius:18px;margin:10px 0;border:2px solid transparent}
-.card.open{border-color:var(--hot)}
+.card{background:var(--card);border-radius:14px;margin:10px 0;border:2px solid transparent}
+.card.open{--card:#fff;--line:#dededb;--mute:#5c6062;border-color:var(--ink)}
 .head{display:flex;gap:12px;width:100%;text-align:left;background:none;border:0;padding:16px;min-height:44px;align-items:flex-start}
-.head .num{flex:none;width:32px;height:32px;border-radius:50%;background:var(--bg);display:grid;place-items:center;font-weight:600;font-size:14px}
+.head .num{flex:none;width:32px;height:32px;border-radius:50%;background:#fff;display:grid;place-items:center;font-weight:600;font-size:15px}
+.card.open .num{background:#f5f5f4}
 .head .tx{flex:1}
 .head b{display:block;font-size:17px;line-height:1.3}
 .head p{margin:4px 0 0;color:var(--mute);font-size:15px;line-height:1.4}
@@ -51,16 +64,16 @@ h2 small{font-family:Inter,sans-serif;color:var(--mute);font-weight:500;font-siz
 .head .chev{flex:none;width:20px;margin-top:6px;transition:transform .2s}
 .card.open .chev{transform:rotate(180deg)}
 .body{padding:0 16px 16px}
-.list{margin:0 0 12px;padding:10px 12px;background:var(--bg);border-radius:12px;font-size:15px;max-height:260px;overflow:auto}
+.list{margin:0 0 12px;padding:10px 12px;background:#f5f5f4;border-radius:12px;font-size:15px;max-height:260px;overflow:auto}
 .list div{padding:4px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
 .list div:last-child{border:0}
 .def{margin:0 0 12px;font-size:15px;color:var(--mute)}
 .def b{color:var(--ink)}
-.note{margin:0 0 12px;padding:10px 12px;border-left:4px solid var(--hot);background:var(--bg);border-radius:8px;font-size:15px}
+.note{margin:0 0 12px;padding:10px 12px;border-left:4px solid var(--hot);background:#faeae7;border-radius:8px;font-size:15px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
-.chip{border:2px solid var(--line);background:none;border-radius:999px;padding:8px 14px;min-height:44px;font-size:15px}
+.chip{border:1px solid var(--edge);background:#fff;border-radius:999px;padding:8px 14px;min-height:44px;font-size:15px}
 .chip:active{background:var(--line)}
-textarea{width:100%;min-height:96px;border:2px solid var(--line);border-radius:12px;padding:12px;background:var(--bg);font-size:16px;resize:vertical}
+textarea{width:100%;min-height:96px;border:1px solid var(--edge);border-radius:12px;padding:12px;background:var(--bg);font-size:16px;resize:vertical}
 .thumbs{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}
 .thumbs figure{margin:0;position:relative;width:76px;height:76px;border-radius:10px;overflow:hidden;background:var(--bg)}
 .thumbs img{width:100%;height:100%;object-fit:cover;display:block}
@@ -68,30 +81,30 @@ textarea{width:100%;min-height:96px;border:2px solid var(--line);border-radius:1
 .thumbs .x{position:absolute;top:2px;right:2px;width:28px;height:28px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:16px;line-height:1;z-index:1}
 .acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
 .acts .send{flex:1 1 100%}
-.photo,.send{flex:1;min-height:56px;border-radius:14px;font-weight:600;font-size:17px;display:flex;align-items:center;justify-content:center;gap:8px}
-.photo{border:2px solid var(--ink);background:none;position:relative}
+.photo,.send{flex:1;min-height:56px;border-radius:99px;font-weight:600;font-size:17px;display:flex;align-items:center;justify-content:center;gap:8px}
+.photo{border:1.5px solid var(--ink);background:none;position:relative}
 .photo input{position:absolute;inset:0;opacity:0;cursor:pointer}
-.send{border:0;background:var(--hot);color:var(--hotink)}
+.send{border:0;background:var(--ink);color:#fff}
 .send:disabled{opacity:.45}
 .err{color:var(--hot);font-size:15px;margin:8px 0 0;font-weight:600}
-.sent .head .num{background:var(--ok);color:var(--card)}
-.ans{margin:0 0 10px;font-size:15px;padding:10px 12px;background:var(--bg);border-radius:12px}
+.card.sent .head .num{background:var(--ok);color:#fff}
+.ans{margin:0 0 10px;font-size:15px;padding:10px 12px;background:#f5f5f4;border-radius:12px}
 .ans .t{white-space:pre-wrap;overflow-wrap:anywhere}
 .ans .when{color:var(--mute);font-size:13px;margin-top:4px}
 .ans .ph{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 .ans .ph img{width:56px;height:56px;object-fit:cover;border-radius:8px}
-.empty{background:var(--card);border-radius:18px;padding:22px 18px;font-size:18px}
+.empty{background:#e4f4ea;border-radius:14px;padding:22px 18px;font-size:18px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:999px;font-weight:600;z-index:9;max-width:90vw;text-align:center}
-details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-family:"Space Grotesk",Inter,sans-serif;font-size:20px;font-weight:700;margin-top:20px}
-.gate{background:var(--card);border-radius:20px;padding:20px;margin-top:20px}
+details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:20px;font-weight:700;margin-top:20px}
+.gate{padding:6px 6px 8px}
 .gate label{display:block;font-weight:600;margin:12px 0 6px}
-.gate input{width:100%;min-height:52px;border:2px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--bg);font-size:18px}
+.gate input{width:100%;min-height:52px;border:1px solid var(--edge);border-radius:12px;padding:10px 14px;background:var(--bg);font-size:18px}
 .gate .send{width:100%;margin-top:18px}
 .ans .ph{color:var(--mute);font-size:13px}
-.billbtn{width:100%;min-height:64px;margin:16px 0 4px;border:0;border-radius:16px;background:var(--ink);color:var(--bg);font-weight:700;font-size:18px;display:flex;align-items:center;justify-content:center;gap:10px}
-.bills{background:var(--card);border:2px solid var(--hot);border-radius:18px;padding:16px;margin:10px 0}
+.billbtn{width:100%;min-height:64px;margin:16px 0 4px;border:0;border-radius:14px;background:#e5effd;color:var(--blue);font-weight:700;font-size:18px;display:flex;align-items:center;justify-content:center;gap:10px}
+.bills{background:#fff;border:2px solid var(--ink);border-radius:14px;padding:16px;margin:10px 0}
 .bills h2{margin:0 0 4px}
-.bills input[type=text]{width:100%;min-height:52px;border:2px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--bg);font-size:16px;margin:8px 0}
+.bills input[type=text]{width:100%;min-height:52px;border:1px solid var(--edge);border-radius:12px;padding:10px 14px;background:var(--bg);font-size:16px;margin:8px 0}
 .pass{background:none;border:0;color:var(--mute);text-decoration:underline;font-size:15px;min-height:44px;padding:0;margin-top:6px}
 .passto{margin-top:6px}
 .passto p{margin:0 0 6px;font-size:15px}
@@ -102,30 +115,30 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 .tick i{flex:none;width:28px;height:28px;border:2px solid var(--mute);border-radius:8px;display:grid;place-items:center;font-style:normal;font-weight:700;color:transparent}
 .tick[aria-checked=true] i{background:var(--ok);border-color:var(--ok);color:var(--card)}
 .tick small{display:block;color:var(--hot);font-size:14px;font-weight:600}
-.fld{width:100%;min-height:48px;border:2px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--bg);font-size:16px}
+.fld{width:100%;min-height:48px;border:1px solid var(--edge);border-radius:12px;padding:8px 12px;background:var(--bg);font-size:16px}
 .extra{margin:8px 0 10px 40px;width:calc(100% - 40px)}
 .trow{border-bottom:1px solid var(--line);padding:12px 0}
-.trow.bad{background:color-mix(in srgb,var(--hot) 14%,transparent);border-radius:12px;border:2px solid var(--hot);padding:12px;margin:10px 0}
+.trow.bad{background:#faeae7;border-radius:12px;border:2px solid var(--hot);padding:12px;margin:10px 0}
 .tl{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .tl .nm{flex:1 1 150px;font-weight:600}
 .tin{display:flex;align-items:center;gap:6px;flex:none}
-.tin button{width:48px;height:48px;border:2px solid var(--line);border-radius:12px;background:var(--bg);font-size:22px;font-weight:700}
+.tin button{width:48px;height:48px;border:1px solid var(--edge);border-radius:12px;background:var(--bg);font-size:22px;font-weight:700}
 .tin input{width:88px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
 .lim{color:var(--mute);font-size:14px;margin:4px 0 0}
 .act{font-size:15px;margin:10px 0 8px}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.add{background:none;border:2px dashed var(--line);border-radius:12px;min-height:48px;padding:8px 14px;font-weight:600;margin:12px 8px 0 0}
-.sec{margin:18px 0 0;font-family:"Space Grotesk",Inter,sans-serif;font-weight:700}
+.add{background:none;border:1.5px dashed var(--edge);border-radius:12px;min-height:48px;padding:8px 14px;font-weight:600;margin:12px 8px 0 0}
+.sec{margin:18px 0 0;font-weight:700}
 .sr{display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--line);padding:8px 0}
 .sr label{flex:1;font-size:15px;overflow-wrap:anywhere}
 .sr input{width:96px;text-align:center;flex:none}
 .sr span{width:32px;flex:none;color:var(--mute);font-size:14px}
 .by{margin-top:14px}.by label{display:block;font-weight:600;font-size:15px;margin-bottom:6px}
-.rt{width:100%;border-collapse:collapse;font-size:14px;background:var(--card);border-radius:12px}
+.rt{width:100%;border-collapse:collapse;font-size:15px}
 .rt th,.rt td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
 .rt .f{color:var(--hot);font-weight:700}
 .back{background:none;border:0;padding:0;min-height:44px;font-weight:600;text-decoration:underline}
-@media print{header,.noprint,.toast{display:none!important}body{background:#fff;color:#000}.wrap{max-width:none;padding:0}}
+@media print{header,.noprint,.toast{display:none!important}body{background:#fff;color:#000}main.wrap{width:auto;max-width:none;padding:0;box-shadow:none}}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -133,7 +146,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 <body>
 
 <header><div class="wrap">
-  <div><h1>CARTEL team</h1><p id="sub">Daily checks, stock counts and questions.</p></div>
+  <div><h1><img src="img/logo.svg" alt="CARTEL team" width="132" height="133"></h1><p id="sub">Daily checks, stock counts and questions.</p></div>
   <button class="who" id="who" hidden>Change</button>
 </div></header>
 <main class="wrap">
@@ -204,7 +217,7 @@ function visible(r){return [...Q.values()].filter(q=>q.role===r&&q.status!=='hid
 function renderRoles(){
   $('#roles').innerHTML=ROLES.map(r=>{
     const todo=visible(r.k).filter(q=>stateOf(q)==='todo').length;
-    return `<button class="role" data-r="${r.k}"><b>${r.n}</b><span class="${todo?'n':''}">${loaded?(todo?todo+' to answer':'All done'):'…'}</span></button>`;
+    return `<button class="role ${loaded?(todo?'todo':'fine'):''}" data-r="${r.k}"><b>${r.n}</b><span class="${todo?'n':''}">${loaded?(todo?todo+' to answer':'All done'):'…'}</span></button>`;
   }).join('');
 }
 function cardHtml(q,i,st){
@@ -214,7 +227,7 @@ function cardHtml(q,i,st){
   const prev=(A.get(q.id)||[]).map(a=>`<div class="ans"><div class="t">${esc(a.text||'(photo only)')}</div>${a.photos?`<div class="ph">${a.photos} photo${a.photos>1?'s':''}</div>`:''}<div class="when">${esc(a.name)} · ${esc(a.at)}</div></div>`).join('');
   const chips=(q.chips&&q.chips.length?q.chips:["I don't know"]).map(c=>`<button class="chip" data-chip="${esc(c)}">${esc(c)}</button>`).join('');
   const thumbs=d.photos.map((p,j)=>`<figure class="${p.up?'up':''}"><img alt="Photo ${j+1}" src="${esc(p.local)}"><button class="x" data-rm="${j}" aria-label="Remove photo">×</button></figure>`).join('');
-  return `<article class="card ${isOpen?'open':''} ${st==='sent'?'sent':''}" data-id="${esc(q.id)}">
+  return `<article class="card ${isOpen?'open':''} ${st==='sent'?'sent':'todo'}" data-id="${esc(q.id)}">
   <button class="head" data-tog aria-expanded="${isOpen}"><span class="num">${st==='sent'?'✓':i+1}</span><span class="tx"><b>${esc(q.title)}</b><p>${esc(q.q)}</p></span>${chevSvg}</button>
   <div class="body" ${isOpen?'':'hidden'}>
     ${list}${note}
@@ -268,7 +281,7 @@ function show(){
   const ar=!gated&&AREAS.find(a=>a.k===role);
   const picked=!gated&&ROLES.some(r=>r.k===role);
   $('#area').hidden=!ar;
-  $('#gate').hidden=!gated;$('#pick').hidden=gated||picked||!!ar;$('#mine').hidden=!picked;$('#who').hidden=!(picked||ar);
+  $('#gate').hidden=!gated;$('#pick').hidden=gated||picked||!!ar;$('#mine').hidden=!picked;$('#who').hidden=!(picked||ar);document.body.classList.toggle('in',!!(picked||ar));
   if(ar){$('#who').textContent=ar.n+' · change';renderArea();return}
   if(picked){$('#who').textContent=ROLES.find(r=>r.k===role).n+' · change';renderMine()}
   else if(!gated){renderRoles();renderAreas()}
@@ -505,7 +518,7 @@ function renderAreas(){
   $('#areas').innerHTML=AREAS.map(a=>{
     let t='Look back or print',n=0;
     if(a.k!=='a-records'){n=loaded?areaDefs(a.k).filter(d=>d.due).length+openAgain(a.k.slice(2)).length:0;t=!loaded?'…':n?n+' to do now':'Nothing due now'}
-    return `<button class="role" data-r="${a.k}"><b>${a.n}</b><span class="${n?'n':''}">${t}</span></button>`}).join('');
+    return `<button class="role ${n?'todo':''}" data-r="${a.k}"><b>${a.n}</b><span class="${n?'n':''}">${t}</span></button>`}).join('');
 }
 const byHtml=f=>`<div class="by"><label>Your name</label><input class="fld" data-by value="${esc(f.by||'')}" autocomplete="name"></div>`;
 const photosHtml=id=>{const d=draft(id);return `<div class="thumbs">${d.photos.map((p,j)=>`<figure class="${p.up?'up':''}"><img alt="Photo ${j+1}" src="${esc(p.local)}"><button class="x" data-rm="${j}" aria-label="Remove photo">×</button></figure>`).join('')}</div>`};
@@ -576,7 +589,7 @@ function renderArea(){
   const w=work(),card=d=>{const o=isOpen(d.id,d.slot),done=!!d.rec,f=o&&!d.wait&&(!done||openForm.redo)?formOf(d):null;
     const more=done&&(d.type==='stock'||(d.type==='temp'&&d.t!=='fridges'))?`<button class="pass" data-redo>${d.type==='stock'?'Something wrong? Count again':'Add another one'}</button>`:'';
     const body=!o?'':d.wait?'<p class="def">The app count is not open yet. Please use the Excel file until then.</p>':f?(d.type==='list'?listBody(d):d.type==='temp'?tempBody(d):d.type==='waste'?wasteBody(d):d.type==='again'?trowHtml(f.rows[0],0,{kinds:[d.k]},true):stockBody(d))+byHtml(f)+`<div class="acts"><button class="send" data-go>${sendLabel(d)}</button></div><p class="err" data-err hidden></p>`:recHtml(d.rec)+more;
-    return `<article class="card ${o?'open':''} ${done?'sent':''}" data-k="${esc(d.id+'~'+d.slot)}"><button class="head" data-tog aria-expanded="${o}"><span class="num">${done?'✓':d.type==='again'?'!':'·'}</span><span class="tx"><b>${esc(d.title)}</b><span class="st ${done?'ok':d.due?'due':''}">${esc(d.sub)}${d.late?' · late':''}</span></span>${chevSvg}</button><div class="body" ${o?'':'hidden'}>${body}</div></article>`};
+    return `<article class="card ${o?'open':''} ${done?'sent':d.due||d.type==='again'?'due':''}" data-k="${esc(d.id+'~'+d.slot)}"><button class="head" data-tog aria-expanded="${o}"><span class="num">${done?'✓':d.type==='again'?'!':'·'}</span><span class="tx"><b>${esc(d.title)}</b><span class="st ${done?'ok':d.due?'due':''}">${esc(d.sub)}${d.late?' · late':''}</span></span>${chevSvg}</button><div class="body" ${o?'':'hidden'}>${body}</div></article>`};
   const now=cur.filter(d=>d.due&&!d.rec),rest=cur.filter(d=>!d.rec&&!d.due),sent=cur.filter(d=>d.rec);
   el.innerHTML=`<div class="prog"><div class="big">${now.length} <small>to do now · ${nice(w.day)}</small></div></div>`+(now.length?now.map(card).join(''):'<div class="empty">Nothing due right now. Thank you!</div>')+(rest.length?'<h2>Later, or when it happens</h2>'+rest.map(card).join(''):'')+(sent.length?'<h2>Sent today</h2>'+sent.map(card).join(''):'');
   saveF();
