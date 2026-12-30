@@ -126,6 +126,17 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 .rt .f{color:var(--hot);font-weight:700}
 .back{background:none;border:0;padding:0;min-height:44px;font-weight:600;text-decoration:underline}
 @media print{header,.noprint,.toast{display:none!important}body{background:#fff;color:#000}.wrap{max-width:none;padding:0}}
+/* sold out, suggestions, review */
+.strip{width:100%;text-align:left;background:var(--card);border:2px solid var(--hot);border-radius:16px;padding:12px 14px;min-height:52px;margin-top:18px;font-size:16px;overflow-wrap:anywhere}
+.strip b{color:var(--hot)}
+.box{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:14px 16px;margin:10px 0}
+.box.hot{border-color:var(--hot)}
+.box b.t{font-size:18px;display:block;overflow-wrap:anywhere}
+.two{display:flex;gap:10px;margin-top:10px}
+.btn2{flex:1;min-height:48px;border-radius:12px;border:2px solid var(--ink);background:none;font-weight:600;font-size:16px;padding:6px 10px}
+.btn2.dark{background:var(--ink);color:var(--bg)}
+.qr{display:block;width:min(100%,320px);margin:14px auto;background:#fff;border-radius:18px;padding:16px}
+.qr svg{display:block;width:100%;height:auto}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -149,13 +160,17 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
     </form>
   </section>
   <section id="pick" hidden>
+    <button class="strip" id="strip" data-r="t-soldout" hidden></button>
     <p class="lead">Daily checks: where do you work?</p>
     <div class="roles" id="areas"></div>
+    <p class="lead">During service</p>
+    <div class="roles" id="tools"></div>
     <p class="lead">Questions from the office</p>
     <div class="roles" id="roles"></div>
   </section>
   <section id="mine" hidden></section>
   <section id="area" hidden></section>
+  <section id="tool" hidden></section>
 </main>
 <div class="toast" id="toast" hidden></div>
 <script>
@@ -176,6 +191,7 @@ const draft=id=>{if(!drafts.has(id))drafts.set(id,{text:'',photos:[]});return dr
 const API='https://script.google.com/macros/s/AKfycbwUc1i5RXxWqUGIeLVsPG-UoqT1Ur0PptaG40nIePo2S_fXVteUAkWWUIrIYrkmzJnu3w/exec';
 async function call(fn,...args){const r=await fetch(API,{method:'POST',body:JSON.stringify({fn,args}),headers:{'Content-Type':'text/plain;charset=utf-8'},credentials:'omit',redirect:'follow'});const j=await r.json();if(!j.ok)throw new Error(j.error);return j.data}
 const AREAS=[{k:'a-kitchen',n:'Kitchen'},{k:'a-bar',n:'Bar'},{k:'a-service',n:'Service'},{k:'a-lounge',n:'Lounge'},{k:'a-manager',n:'Manager'},{k:'a-records',n:'Records'}];
+const TOOLS=[{k:'t-soldout',n:'Sold out'},{k:'t-suggest',n:'What to suggest'},{k:'t-review',n:'Google review'}];
 let openForm=null;
 function toast(t){const el=$('#toast');el.textContent=t;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,2600)}
 function setStatus(t,warn){const s=$('#status');s.textContent=t||'';s.hidden=!t;s.classList.toggle('warn',!!warn)}
@@ -266,12 +282,14 @@ function renderMine(){
 function show(){
   const gated=!pin||!name;
   const ar=!gated&&AREAS.find(a=>a.k===role);
+  const tl=!gated&&TOOLS.find(t=>t.k===role);
   const picked=!gated&&ROLES.some(r=>r.k===role);
-  $('#area').hidden=!ar;
-  $('#gate').hidden=!gated;$('#pick').hidden=gated||picked||!!ar;$('#mine').hidden=!picked;$('#who').hidden=!(picked||ar);
+  $('#area').hidden=!ar;$('#tool').hidden=!tl;
+  $('#gate').hidden=!gated;$('#pick').hidden=gated||picked||!!ar||!!tl;$('#mine').hidden=!picked;$('#who').hidden=!(picked||ar||tl);
+  if(tl){$('#who').textContent='Back';renderTool();return}
   if(ar){$('#who').textContent=ar.n+' · change';renderArea();return}
   if(picked){$('#who').textContent=ROLES.find(r=>r.k===role).n+' · change';renderMine()}
-  else if(!gated){renderRoles();renderAreas()}
+  else if(!gated){renderRoles();renderAreas();renderTools()}
   else{$('#nm').value=name;}
 }
 
@@ -282,7 +300,7 @@ async function load(){
     const d=await call('getData',pin);
     Q=new Map(d.questions.map(q=>[q.id,q]));
     const m=new Map();for(const a of d.answers){if(!m.has(a.qid))m.set(a.qid,[]);m.get(a.qid).push(a)}
-    A=m;loaded=true;setStatus('');
+    A=m;loaded=true;loadedAt=dubai().at.slice(11);setStatus('');
   }catch(e){
     if(String(e&&e.message||e).includes('WRONG_PIN')){pin='';store.set('cartel-pin','');setStatus('');const g=$('#gateErr');g.textContent='That PIN is not right. Please ask your manager.';g.hidden=false}
     else setStatus('Could not load. Check your internet and open the link again.',true);
@@ -623,6 +641,85 @@ async function sendCheck(d,c,btn){
     saveF();openForm=null;toast('Sent. Thank you!');redraw();scrollTo(0,0);
   }catch(e){btn.disabled=false;btn.textContent=sendLabel(d);areaErr(c,'Could not send. Check your internet and press Send again. Nothing you wrote is lost.')}
 }
+// ---------- During service: sold out, what to suggest, Google review ----------
+// Lists: hidden Questions rows live-soldout (menu: "# Heading" or one dish per line) and tip-suggest ("Guest orders | suggest | what to say").
+// Every tap is one new row in Answers with id live-soldout; the newest row for a dish decides. Nothing is changed in Syrve.
+let soldQ='',soldPick='',soldAlt='',soldBusy=false,sugPick='',loadedAt='';
+const same=v=>clean(v).toLowerCase();
+function menuList(){const q=Q.get('live-soldout'),out=[];let h='Menu';for(const x of q&&q.list||[]){if(x.startsWith('# '))h=clean(x.slice(2));else if(clean(x))out.push({h,n:clean(x)})}return out}
+function soldOut(){ // answers arrive in the order they were sent
+  const m=new Map();
+  (A.get('live-soldout')||[]).forEach((a,i)=>{const r=parseRec(a,i),n=clean(r.lines[0]);if(!n)return;const alt=(r.lines.find(x=>x.startsWith('Offer: '))||'').slice(7);
+    if(r.slot==='back')m.delete(same(n));else{const old=m.get(same(n));m.set(same(n),{n,alt:alt||(r.slot==='still'&&old?old.alt:''),first:r.slot==='still'&&old?old.first:r.at,at:r.at,day:r.day,name:r.name})}});
+  return [...m.values()];
+}
+function renderTools(){
+  const out=loaded?soldOut():[],s=$('#strip');
+  s.hidden=!out.length;s.innerHTML=out.length?`<b>Sold out now:</b> ${out.map(x=>esc(x.n)).join(', ')}`:'';
+  const sub={'t-soldout':!loaded?'…':out.length?out.length+' sold out now':'Everything is available','t-suggest':'Ideas for each order','t-review':'Show the code to a guest'};
+  $('#tools').innerHTML=TOOLS.filter(t=>t.k!=='t-suggest'||!loaded||Q.get('tip-suggest')).map(t=>`<button class="role" data-r="${t.k}"><b>${t.n}</b><span class="${t.k==='t-soldout'&&out.length?'n':''}">${sub[t.k]}</span></button>`).join('');
+}
+function soldHtml(){
+  const out=soldOut(),today=work().day,isOut=new Set(out.map(x=>same(x.n))),menu=menuList(),f=same(soldQ);
+  let h=`<h2>Sold out now</h2>`+(out.length?out.map(x=>{const old=x.day<today;return `<div class="box hot" data-n="${esc(x.n)}"><b class="t">${esc(x.n)}</b>${x.alt?`<div>Offer instead: <b>${esc(x.alt)}</b></div>`:''}<p class="lim">${old?`Since ${nice(x.first.slice(0,10))}. <b>Is it still sold out today?</b>`:`Since ${x.first.slice(0,10)<today?nice(x.first.slice(0,10)):x.first.slice(11)} · ${esc(x.name)}`}</p><div class="two">${old?'<button class="btn2" data-still>Still sold out</button>':''}<button class="btn2 dark" data-backon>Available again</button></div></div>`}).join(''):'<div class="empty">Everything is available.</div>');
+  h+=`<p class="def">Updated ${esc(loadedAt)}. <button class="back" data-reload>Update now</button></p>`;
+  if(soldPick)return h+`<h2>Mark as sold out</h2><div class="box hot"><b class="t">${esc(soldPick)}</b><label class="def" for="alt" style="display:block;margin:8px 0 6px">What can we offer instead? (not required)</label><input class="fld" id="alt" list="dishes" data-alt value="${esc(soldAlt)}"><datalist id="dishes">${menu.filter(x=>!isOut.has(same(x.n))&&same(x.n)!==same(soldPick)).map(x=>`<option value="${esc(x.n)}">`).join('')}</datalist><div class="two"><button class="btn2" data-cancel>Cancel</button><button class="send" data-markout style="min-height:48px">Sold out</button></div><p class="err" data-err hidden></p><p class="lim">This tells the team only. The manager also has to stop it at the till and on the delivery apps.</p></div>`;
+  const hit=menu.filter(x=>!isOut.has(same(x.n))&&(!f||same(x.n).includes(f)));
+  h+=`<h2>Something finished?</h2><input class="fld" data-find placeholder="Find a dish or drink" aria-label="Find a dish or drink" value="${esc(soldQ)}"><div data-hits>`;
+  return h+hitsHtml(hit,f)+'</div>';
+}
+function hitsHtml(hit,f){
+  const chip=x=>`<button class="chip" data-item="${esc(x.n)}">${esc(x.n)}</button>`;
+  if(f)return `<div class="chips" style="margin-top:12px">${hit.map(chip).join('')}${hit.some(x=>same(x.n)===f)?'':`<button class="chip" data-item="${esc(clean(soldQ).slice(0,60))}">Not on the list: “${esc(clean(soldQ).slice(0,60))}”</button>`}</div>`;
+  return [...new Set(hit.map(x=>x.h))].map(g=>`<p class="sec">${esc(g)}</p><div class="chips" style="margin-top:8px">${hit.filter(x=>x.h===g).map(chip).join('')}</div>`).join('');
+}
+function suggestHtml(){
+  const q=Q.get('tip-suggest'),rows=(q&&q.list||[]).map(x=>x.split('|').map(clean)).filter(x=>x[0]&&x[1]),groups=[...new Set(rows.map(x=>x[0]))],out=new Set(soldOut().map(x=>same(x.n)));
+  if(!rows.length)return '<div class="empty">No suggestions yet.</div>';
+  let h=`<p class="lead">What did the guest order?</p><div class="chips" style="margin-top:12px">${groups.map(g=>`<button class="chip" data-g="${esc(g)}" aria-pressed="${g===sugPick}">${esc(g)}</button>`).join('')}</div>`;
+  if(groups.includes(sugPick)){const l=rows.filter(x=>x[0]===sugPick),ok=l.filter(x=>!out.has(same(x[1]))),no=l.filter(x=>out.has(same(x[1])));
+    h+=`<h2>Suggest one of these</h2>`+(ok.length?ok.map(x=>`<div class="box"><b class="t">${esc(x[1])}</b>${x[2]?`<div>“${esc(x[2])}”</div>`:''}</div>`).join(''):'<div class="empty">All our ideas for this are sold out today.</div>')+(no.length?`<p class="def">Sold out, do not offer: ${no.map(x=>esc(x[1])).join(', ')}</p>`:'')+'<p class="def">Offer one thing, once. If the guest says no, that is fine. If the guest has an allergy, ask the chef first.</p>'}
+  return h;
+}
+// Opens https://search.google.com/local/writereview?placeid=ChIJZVeizaZrXz4R8xpBiO2QEmE . If the link changes, make a new code.
+const REVIEW_QR='<svg viewBox="-2 -2 41 41" shape-rendering="crispEdges" role="img" aria-label="QR code: Google review page of CARTEL"><path fill="#000" d="M0 0h7v1h-7zM12 0h2v1h-2zM15 0h1v1h-1zM18 0h1v1h-1zM21 0h1v1h-1zM26 0h2v1h-2zM30 0h7v1h-7zM0 1h1v1h-1zM6 1h1v1h-1zM8 1h3v1h-3zM14 1h1v1h-1zM16 1h1v1h-1zM19 1h5v1h-5zM26 1h2v1h-2zM30 1h1v1h-1zM36 1h1v1h-1zM0 2h1v1h-1zM2 2h3v1h-3zM6 2h1v1h-1zM9 2h1v1h-1zM11 2h1v1h-1zM13 2h1v1h-1zM18 2h1v1h-1zM20 2h1v1h-1zM27 2h1v1h-1zM30 2h1v1h-1zM32 2h3v1h-3zM36 2h1v1h-1zM0 3h1v1h-1zM2 3h3v1h-3zM6 3h1v1h-1zM9 3h4v1h-4zM15 3h2v1h-2zM18 3h3v1h-3zM23 3h1v1h-1zM26 3h2v1h-2zM30 3h1v1h-1zM32 3h3v1h-3zM36 3h1v1h-1zM0 4h1v1h-1zM2 4h3v1h-3zM6 4h1v1h-1zM8 4h1v1h-1zM11 4h1v1h-1zM14 4h3v1h-3zM18 4h2v1h-2zM22 4h2v1h-2zM26 4h2v1h-2zM30 4h1v1h-1zM32 4h3v1h-3zM36 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM9 5h1v1h-1zM12 5h4v1h-4zM17 5h4v1h-4zM23 5h5v1h-5zM30 5h1v1h-1zM36 5h1v1h-1zM0 6h7v1h-7zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM20 6h1v1h-1zM22 6h1v1h-1zM24 6h1v1h-1zM26 6h1v1h-1zM28 6h1v1h-1zM30 6h7v1h-7zM15 7h1v1h-1zM17 7h2v1h-2zM20 7h2v1h-2zM24 7h3v1h-3zM28 7h1v1h-1zM0 8h1v1h-1zM2 8h1v1h-1zM4 8h1v1h-1zM6 8h1v1h-1zM10 8h1v1h-1zM16 8h2v1h-2zM21 8h3v1h-3zM25 8h1v1h-1zM27 8h1v1h-1zM32 8h1v1h-1zM35 8h1v1h-1zM2 9h1v1h-1zM5 9h1v1h-1zM7 9h1v1h-1zM11 9h1v1h-1zM15 9h2v1h-2zM19 9h2v1h-2zM22 9h1v1h-1zM27 9h2v1h-2zM30 9h2v1h-2zM33 9h1v1h-1zM36 9h1v1h-1zM0 10h5v1h-5zM6 10h1v1h-1zM9 10h2v1h-2zM12 10h5v1h-5zM18 10h1v1h-1zM20 10h2v1h-2zM24 10h2v1h-2zM28 10h1v1h-1zM30 10h1v1h-1zM32 10h1v1h-1zM34 10h3v1h-3zM0 11h2v1h-2zM3 11h1v1h-1zM9 11h2v1h-2zM12 11h2v1h-2zM16 11h3v1h-3zM21 11h2v1h-2zM25 11h2v1h-2zM30 11h1v1h-1zM35 11h1v1h-1zM1 12h2v1h-2zM4 12h4v1h-4zM9 12h1v1h-1zM14 12h4v1h-4zM21 12h1v1h-1zM23 12h3v1h-3zM27 12h5v1h-5zM35 12h2v1h-2zM1 13h1v1h-1zM7 13h1v1h-1zM11 13h3v1h-3zM16 13h1v1h-1zM18 13h1v1h-1zM20 13h1v1h-1zM24 13h1v1h-1zM29 13h2v1h-2zM36 13h1v1h-1zM0 14h2v1h-2zM4 14h4v1h-4zM9 14h1v1h-1zM11 14h1v1h-1zM13 14h1v1h-1zM22 14h1v1h-1zM26 14h1v1h-1zM28 14h2v1h-2zM31 14h1v1h-1zM34 14h3v1h-3zM0 15h1v1h-1zM2 15h1v1h-1zM7 15h2v1h-2zM10 15h1v1h-1zM12 15h1v1h-1zM14 15h2v1h-2zM17 15h2v1h-2zM20 15h2v1h-2zM25 15h3v1h-3zM32 15h1v1h-1zM36 15h1v1h-1zM2 16h2v1h-2zM6 16h1v1h-1zM8 16h1v1h-1zM11 16h2v1h-2zM14 16h2v1h-2zM19 16h1v1h-1zM21 16h1v1h-1zM25 16h1v1h-1zM27 16h1v1h-1zM29 16h2v1h-2zM33 16h1v1h-1zM35 16h1v1h-1zM1 17h3v1h-3zM7 17h6v1h-6zM15 17h1v1h-1zM17 17h1v1h-1zM22 17h1v1h-1zM24 17h1v1h-1zM26 17h4v1h-4zM34 17h1v1h-1zM36 17h1v1h-1zM0 18h1v1h-1zM2 18h1v1h-1zM4 18h3v1h-3zM12 18h1v1h-1zM14 18h1v1h-1zM24 18h2v1h-2zM28 18h5v1h-5zM34 18h3v1h-3zM0 19h2v1h-2zM3 19h2v1h-2zM7 19h1v1h-1zM9 19h1v1h-1zM11 19h5v1h-5zM17 19h1v1h-1zM20 19h2v1h-2zM23 19h1v1h-1zM25 19h2v1h-2zM31 19h2v1h-2zM35 19h1v1h-1zM0 20h2v1h-2zM3 20h2v1h-2zM6 20h1v1h-1zM9 20h1v1h-1zM12 20h2v1h-2zM16 20h2v1h-2zM19 20h3v1h-3zM23 20h3v1h-3zM27 20h4v1h-4zM1 21h3v1h-3zM5 21h1v1h-1zM7 21h2v1h-2zM10 21h5v1h-5zM16 21h2v1h-2zM24 21h1v1h-1zM28 21h4v1h-4zM33 21h1v1h-1zM36 21h1v1h-1zM0 22h2v1h-2zM4 22h1v1h-1zM6 22h2v1h-2zM9 22h2v1h-2zM16 22h1v1h-1zM20 22h1v1h-1zM22 22h1v1h-1zM24 22h3v1h-3zM30 22h2v1h-2zM34 22h1v1h-1zM36 22h1v1h-1zM1 23h2v1h-2zM5 23h1v1h-1zM7 23h1v1h-1zM10 23h3v1h-3zM14 23h1v1h-1zM16 23h6v1h-6zM24 23h2v1h-2zM30 23h1v1h-1zM32 23h1v1h-1zM36 23h1v1h-1zM0 24h2v1h-2zM6 24h2v1h-2zM14 24h1v1h-1zM16 24h1v1h-1zM18 24h4v1h-4zM23 24h1v1h-1zM25 24h1v1h-1zM28 24h3v1h-3zM33 24h1v1h-1zM35 24h2v1h-2zM2 25h1v1h-1zM4 25h1v1h-1zM7 25h3v1h-3zM13 25h1v1h-1zM15 25h3v1h-3zM19 25h2v1h-2zM22 25h4v1h-4zM27 25h4v1h-4zM33 25h1v1h-1zM35 25h2v1h-2zM0 26h1v1h-1zM4 26h4v1h-4zM9 26h3v1h-3zM14 26h3v1h-3zM21 26h1v1h-1zM24 26h2v1h-2zM30 26h7v1h-7zM1 27h1v1h-1zM3 27h3v1h-3zM8 27h4v1h-4zM13 27h2v1h-2zM16 27h4v1h-4zM21 27h2v1h-2zM25 27h3v1h-3zM36 27h1v1h-1zM0 28h1v1h-1zM2 28h1v1h-1zM6 28h2v1h-2zM10 28h1v1h-1zM12 28h1v1h-1zM14 28h2v1h-2zM17 28h1v1h-1zM19 28h3v1h-3zM24 28h2v1h-2zM27 28h6v1h-6zM35 28h1v1h-1zM8 29h3v1h-3zM13 29h2v1h-2zM16 29h1v1h-1zM18 29h1v1h-1zM20 29h2v1h-2zM25 29h1v1h-1zM27 29h2v1h-2zM32 29h2v1h-2zM36 29h1v1h-1zM0 30h7v1h-7zM12 30h2v1h-2zM17 30h1v1h-1zM22 30h1v1h-1zM26 30h3v1h-3zM30 30h1v1h-1zM32 30h2v1h-2zM35 30h2v1h-2zM0 31h1v1h-1zM6 31h1v1h-1zM10 31h1v1h-1zM13 31h1v1h-1zM15 31h2v1h-2zM19 31h1v1h-1zM21 31h1v1h-1zM23 31h4v1h-4zM28 31h1v1h-1zM32 31h2v1h-2zM0 32h1v1h-1zM2 32h3v1h-3zM6 32h1v1h-1zM8 32h4v1h-4zM20 32h1v1h-1zM28 32h6v1h-6zM35 32h2v1h-2zM0 33h1v1h-1zM2 33h3v1h-3zM6 33h1v1h-1zM9 33h1v1h-1zM15 33h1v1h-1zM17 33h1v1h-1zM20 33h2v1h-2zM24 33h1v1h-1zM26 33h3v1h-3zM31 33h3v1h-3zM35 33h1v1h-1zM0 34h1v1h-1zM2 34h3v1h-3zM6 34h1v1h-1zM8 34h1v1h-1zM12 34h2v1h-2zM17 34h2v1h-2zM20 34h3v1h-3zM24 34h1v1h-1zM28 34h2v1h-2zM32 34h2v1h-2zM35 34h2v1h-2zM0 35h1v1h-1zM6 35h1v1h-1zM11 35h2v1h-2zM14 35h2v1h-2zM17 35h1v1h-1zM21 35h2v1h-2zM25 35h1v1h-1zM27 35h1v1h-1zM29 35h4v1h-4zM35 35h1v1h-1zM0 36h7v1h-7zM8 36h2v1h-2zM13 36h1v1h-1zM16 36h2v1h-2zM20 36h2v1h-2zM23 36h3v1h-3zM27 36h2v1h-2zM30 36h1v1h-1zM35 36h2v1h-2z"/></svg>';
+function reviewHtml(){return `<p class="lead" style="text-align:center">Thank you for visiting CARTEL.<br>Tell us how it was on Google.</p><div class="qr">${REVIEW_QR}</div><p style="text-align:center">Point your phone camera at the code.</p><details><summary>Rules for the team</summary><ul><li>Offer it to every guest in the same way, also if something went wrong.</li><li>Ask once. Do not stand and wait while they write.</li><li>Never give or promise anything for a review.</li><li>Do not ask for 5 stars, or for your name in the review.</li></ul><p class="def">Google can remove our reviews if we break these rules.</p></details>`}
+function renderTool(){
+  const el=$('#tool'),fo=document.activeElement;
+  if(fo&&el.contains(fo)&&fo.matches('input'))return;
+  if(!loaded&&role!=='t-review'){el.innerHTML='';return}
+  el.innerHTML=role==='t-soldout'?soldHtml():role==='t-suggest'?suggestHtml():reviewHtml();
+}
+const tool=$('#tool');
+function redrawTool(){if(document.activeElement&&tool.contains(document.activeElement))document.activeElement.blur();renderTool()}
+$('#pick').addEventListener('click',e=>{const b=e.target.closest('[data-r^="t-"]');if(!b)return;role=b.dataset.r;store.set('cartel-role',role);soldQ=soldPick=soldAlt=sugPick='';show();scrollTo(0,0);if(role!=='t-review')load()});
+async function sendSold(n,kind,alt,btn){
+  if(soldBusy)return;soldBusy=true;const t=btn.textContent;btn.disabled=true;btn.textContent='Sending…';
+  const text=`Day ${work().day} · ${kind}\n${clean(n).slice(0,60)}`+(clean(alt)?`\nOffer: ${clean(alt).slice(0,60)}`:'');
+  try{
+    await call('submit',pin,'live-soldout','service',text,name,[]);
+    if(!A.has('live-soldout'))A.set('live-soldout',[]);A.get('live-soldout').push({qid:'live-soldout',text,photos:0,name,at:dubai().at});
+    soldQ=soldPick=soldAlt='';toast(kind==='back'?clean(n)+' is available again':clean(n)+' is sold out');redrawTool();if(kind==='out')scrollTo(0,0);
+  }catch(e){btn.disabled=false;btn.textContent=t;toast('Could not send. Check your internet and try again.')}
+  soldBusy=false;
+}
+tool.addEventListener('click',e=>{
+  const t=s=>e.target.closest(s);let b;
+  if(b=t('[data-g]')){sugPick=b.dataset.g;return redrawTool()}
+  if(t('[data-reload]'))return load().then(()=>{if(!$('#status').classList.contains('warn')||$('#status').hidden)toast('Updated')});
+  if(b=t('[data-item]')){soldPick=b.dataset.item;soldAlt='';redrawTool();const m=tool.querySelector('[data-markout]');if(m)m.scrollIntoView({block:'center'});return}
+  if(t('[data-cancel]')){soldPick=soldAlt='';return redrawTool()}
+  if(b=t('[data-markout]'))return sendSold(soldPick,'out',soldAlt,b);
+  const x=t('.box[data-n]');if(!x)return;
+  if(b=t('[data-still]'))return sendSold(x.dataset.n,'still','',b);
+  if(b=t('[data-backon]'))return sendSold(x.dataset.n,'back','',b);
+});
+tool.addEventListener('input',e=>{
+  if(e.target.matches('[data-alt]'))soldAlt=e.target.value;
+  if(e.target.matches('[data-find]')){soldQ=e.target.value;const f=same(soldQ),o=new Set(soldOut().map(x=>same(x.n)));tool.querySelector('[data-hits]').innerHTML=hitsHtml(menuList().filter(x=>!o.has(same(x.n))&&(!f||same(x.n).includes(f))),f)}
+});
+// A phone left open refreshes the sold-out list every 3 minutes, but never while someone is typing or sending.
+setInterval(()=>{const fo=document.activeElement;if(!document.hidden&&pin&&!soldBusy&&!soldPick&&!(fo&&fo.matches('input,textarea'))&&(role==='t-soldout'||role==='t-suggest'||!role))load()},18e4);
 setInterval(()=>{if(role.startsWith('a-')&&!document.hidden&&!openForm)renderArea()},6e4);
 
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&pin&&!drafts.size)load()});
