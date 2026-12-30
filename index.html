@@ -15,6 +15,7 @@
 /* Tile colours: rose = to do now, green = sent or done, grey = the rest */
 :root{color-scheme:light;--bg:#fff;--card:#f5f5f4;--ink:#231f20;--mute:#5c6062;--line:#dededb;--edge:#8f8d8a;--hot:#a3253f;--hotink:#fff;--ok:#1c6340;--blue:#0d4777}
 .due,.todo{--card:#faeae7;--line:#e6c5be;--mute:#7a4a40}
+.waste{--card:#e5effd;--line:#bcd2ec;--mute:#46627f}
 .sent,.fine{--card:#e4f4ea;--line:#bcdcc9;--mute:#456a55}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;min-height:100vh;background:radial-gradient(90% 420px at 85% 30px,#ffc3b0 0,#ffd9cb80 45%,transparent 100%),radial-gradient(75% 360px at 12% 20px,#dcd3f3 0,transparent 100%),linear-gradient(#f4f1f3 0,#fdf5ea 520px,#faf8f5 900px) #faf8f5;color:var(--ink);font:17.5px/1.45 "CC Gillius","Gill Sans","Gill Sans MT",system-ui,sans-serif;font-variant-ligatures:none;overflow-x:clip}
@@ -39,6 +40,11 @@ header p{margin:10px 0 0;font-size:18px}
 .role b{font-size:25px;line-height:1.1}
 .role span{color:var(--mute);font-size:15px}
 .role span.n{color:var(--hot);font-weight:600}
+.quick{background:var(--card);border-radius:14px;padding:18px 16px 16px;margin-top:12px}
+.quick b{display:block;font-size:21px;line-height:1.2;color:var(--blue)}
+.quick p{margin:4px 0 12px;color:var(--mute);font-size:15px}
+.quick div{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.quick button{min-height:48px;border:0;border-radius:99px;background:var(--ink);color:#fff;font-weight:600}
 .lead{font-size:21px;line-height:1.25;margin:26px 2px 0;font-weight:700}
 .lead:first-child{margin-top:8px}
 .lead+.roles{margin-top:12px}
@@ -164,6 +170,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
   <section id="pick" hidden>
     <p class="lead">Daily checks: where do you work?</p>
     <div class="roles" id="areas"></div>
+    <div class="quick waste" id="quick" hidden></div>
     <p class="lead">Questions from the office</p>
     <div class="roles" id="roles"></div>
   </section>
@@ -515,6 +522,8 @@ function wasteText(d,f){
   return {text:`Day ${work().day} · as it happened\n${L.join('\n')}`};
 }
 function renderAreas(){
+  const ws=AREAS.filter(a=>Q.get('waste-'+a.k.slice(2))),wq=ws.length?Q.get('waste-'+ws[0].k.slice(2)):null;
+  $('#quick').hidden=!wq;$('#quick').innerHTML=wq?`<b>${esc(wq.title)}</b><p>Write it down when it happens. From where?</p><div>${ws.map(a=>`<button data-waste="${a.k}">${a.n}</button>`).join('')}</div>`:'';
   $('#areas').innerHTML=AREAS.map(a=>{
     let t='Look back or print',n=0;
     if(a.k!=='a-records'){n=loaded?areaDefs(a.k).filter(d=>d.due).length+openAgain(a.k.slice(2)).length:0;t=!loaded?'…':n?n+' to do now':'Nothing due now'}
@@ -589,12 +598,13 @@ function renderArea(){
   const w=work(),card=d=>{const o=isOpen(d.id,d.slot),done=!!d.rec,f=o&&!d.wait&&(!done||openForm.redo)?formOf(d):null;
     const more=done&&(d.type==='stock'||(d.type==='temp'&&d.t!=='fridges'))?`<button class="pass" data-redo>${d.type==='stock'?'Something wrong? Count again':'Add another one'}</button>`:'';
     const body=!o?'':d.wait?'<p class="def">The app count is not open yet. Please use the Excel file until then.</p>':f?(d.type==='list'?listBody(d):d.type==='temp'?tempBody(d):d.type==='waste'?wasteBody(d):d.type==='again'?trowHtml(f.rows[0],0,{kinds:[d.k]},true):stockBody(d))+byHtml(f)+`<div class="acts"><button class="send" data-go>${sendLabel(d)}</button></div><p class="err" data-err hidden></p>`:recHtml(d.rec)+more;
-    return `<article class="card ${o?'open':''} ${done?'sent':d.due||d.type==='again'?'due':''}" data-k="${esc(d.id+'~'+d.slot)}"><button class="head" data-tog aria-expanded="${o}"><span class="num">${done?'✓':d.type==='again'?'!':'·'}</span><span class="tx"><b>${esc(d.title)}</b><span class="st ${done?'ok':d.due?'due':''}">${esc(d.sub)}${d.late?' · late':''}</span></span>${chevSvg}</button><div class="body" ${o?'':'hidden'}>${body}</div></article>`};
-  const now=cur.filter(d=>d.due&&!d.rec),rest=cur.filter(d=>!d.rec&&!d.due),sent=cur.filter(d=>d.rec);
-  el.innerHTML=`<div class="prog"><div class="big">${now.length} <small>to do now · ${nice(w.day)}</small></div></div>`+(now.length?now.map(card).join(''):'<div class="empty">Nothing due right now. Thank you!</div>')+(rest.length?'<h2>Later, or when it happens</h2>'+rest.map(card).join(''):'')+(sent.length?'<h2>Sent today</h2>'+sent.map(card).join(''):'');
+    return `<article class="card ${o?'open':''} ${done?'sent':d.due||d.type==='again'?'due':d.type==='waste'?'waste':''}" data-k="${esc(d.id+'~'+d.slot)}"><button class="head" data-tog aria-expanded="${o}"><span class="num">${done?'✓':d.type==='again'?'!':'·'}</span><span class="tx"><b>${esc(d.title)}</b><span class="st ${done?'ok':d.due?'due':''}">${esc(d.sub)}${d.late?' · late':''}</span></span>${chevSvg}</button><div class="body" ${o?'':'hidden'}>${body}</div></article>`};
+  const now=cur.filter(d=>d.due&&!d.rec),rest=cur.filter(d=>!d.rec&&!d.due&&d.type!=='waste'),wst=cur.filter(d=>d.type==='waste'),sent=cur.filter(d=>d.rec);
+  el.innerHTML=`<div class="prog"><div class="big">${now.length} <small>to do now · ${nice(w.day)}</small></div></div>`+(now.length?now.map(card).join(''):'<div class="empty">Nothing due right now. Thank you!</div>')+wst.map(card).join('')+(rest.length?'<h2>Later, or when it happens</h2>'+rest.map(card).join(''):'')+(sent.length?'<h2>Sent today</h2>'+sent.map(card).join(''):'');
   saveF();
 }
 const area=$('#area');
+$('#quick').addEventListener('click',e=>{const b=e.target.closest('[data-waste]');if(!b)return;role=b.dataset.waste;store.set('cartel-role',role);openForm={id:'waste-'+role.slice(2),slot:'any'};show();const n=$('#area .card.open');n?n.scrollIntoView({block:'start'}):scrollTo(0,0)});
 $('#areas').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b)return;role=b.dataset.r;store.set('cartel-role',role);openForm=null;show();scrollTo(0,0)});
 const defOf=el=>{const c=el.closest('.card');return c&&cur.find(d=>d.id+'~'+d.slot===c.dataset.k)};
 function areaErr(c,t){const e=c.querySelector('[data-err]');e.textContent=t;e.hidden=!t}
