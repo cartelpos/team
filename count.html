@@ -248,8 +248,8 @@ const dueOf=m=>m==='m'?monthEnd(workDay()):sunday(workDay()),slotOf=m=>(m==='m'?
 // Where things are. Ground floor: only fast-moving items; the rest is on the 5th floor.
 const FLOORS=[['5','5th floor'],['g','Ground floor']];
 const PLACES=[
- {k:'freezer',n:'Freezer: meat, fish, frozen',fl:'5',ic:'freezer',at:'Look in Freezer 1, 2, 3 and 4.'},{k:'fridge',n:'Fridge: dairy and bread',fl:'5',ic:'fridge',at:'Look in Chiller 3. Fresh milk is in Chiller 1. Long life milk is on the big steel shelf. Check Freezer 4 for buns too.'},{k:'veg',n:'Vegetables and fruit',fl:'5',at:'Look in Chiller 1 and Chiller 2, and inside the green boxes.',art:()=>G.leaf('#6aa84f')},
- {k:'dry',n:'Dry store',fl:'5',ic:'dry',at:'Look on the big steel shelf and in the other dry shelves.'},{k:'oils',n:'Oils, sauces, cans, baking',fl:'5',ic:'oil',at:'Look on the big steel shelf, all levels, front and back.'},{k:'pack',n:'Packaging and cleaning',fl:'5',ic:'foodbox',r:'bar'},
+ {k:'freezer',n:'Freezer: meat, fish, frozen',fl:'5',ic:'freezer',at:'Look in Freezer 1, 2, 3 and 4.'},{k:'fridge',n:'Fridge: dairy and bread',fl:'5',ic:'fridge',at:'Look in Chiller 3. Fresh milk is in Chiller 1. Long life milk is on Dry Items 1. Check Freezer 4 for buns too.'},{k:'veg',n:'Vegetables and fruit',fl:'5',at:'Look in Chiller 1 and Chiller 2, and inside the green boxes.',art:()=>G.leaf('#6aa84f')},
+ {k:'dry',n:'Dry store',fl:'5',ic:'dry',at:'Look on Dry Items 1 and the other dry shelves.'},{k:'oils',n:'Oils, sauces, cans, baking',fl:'5',ic:'oil',at:'Look on Dry Items 1, all levels, front and back.'},{k:'pack',n:'Packaging and cleaning',fl:'5',ic:'foodbox',r:'bar'},
  {k:'gcold',n:'Kitchen fridge and freezer',fl:'g',ic:'fridge'},{k:'gshelf',n:'Kitchen shelf',fl:'g',ic:'dry'},{k:'prep',n:'Prepared in our kitchen',fl:'g',ic:'prep'},{k:'bar',n:'Bar',fl:'g',ic:'water',r:'bar',at:'Start with Softdrinks Chiller 1.'}];
 const GROUPS={kitchen:'Kitchen: the chef checks',bar:'Bar, packaging, cleaning: the manager checks'};
 const P1=k=>PLACES.find(p=>p.k===k),floor=k=>FLOORS.find(f=>f[0]===P1(k).fl)[1],roleOf=p=>P1(p).r||'kitchen';
