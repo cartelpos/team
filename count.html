@@ -198,7 +198,7 @@ const g=(s,c)=>()=>G[s](c),R=[
 [/whole chicken/,'whole'],[/breast aurora|thigh/,'thigh'],[/chicken breast/,'tender'],[/minced chicken/,'mincedc'],[/sausage/,'sausage'],[/bacon/,'bacon'],[/minced/,'minced'],[/lamb fat/,'fat'],[/beef|veal|lamb/,'beef'],
 [/salmon/,'salmon'],[/shrimp|mixed seafood/,'shrimp'],[/squid|calamari/,'squid'],[/mussel/,'mussel'],[/dory|tilapia|sea ?bass|hamour/,'white'],
 [/sweet potato fries/,'sweet'],[/wedges/,'wedge'],[/fries/,'fries'],[/onion ring/,'rings'],[/hash brown/,'hash'],[/tortilla|paratha|pancake$/,'tortilla'],[/mixed berries, frozen/,'blueb'],
-[/edamame|kenya|bean sprout/,g('long','#7fae4a')],[/bao bun|bun|roll 40|ciabatta/,g('bread','#e3b87a')],[/baguette/,g('bread','#cf9448')],[/croissant/,'croi'],[/souffle/,g('bread','#4a2f22')],[/konafa/,g('nood','#e6bd5a')],
+[/edamame|kenya|bean sprout/,g('long','#7fae4a')],[/bao bun|bun|roll 40|ciabatta/,g('bread','#e3b87a')],[/baguette|bread loaf/,g('bread','#cf9448')],[/acai/,g('pow','#7a3fa0')],[/croissant/,'croi'],[/souffle/,g('bread','#4a2f22')],[/konafa/,g('nood','#e6bd5a')],
 [/tomato paste|peeled tomato/,'paste'],[/ketchup/,'ketchup'],[/tomato yellow/,g('small','#f2bd3f')],[/cherry tomato/,g('small','#d9402f')],[/^tomato/,g('round','#d9402f')],
 [/pickled cucumber|gherkin/,g('jar','#7f9a3c')],[/cucumber|zucchini/,g('long','#4d8a3e')],[/cocktail onion/,g('jar','#f4f0e4')],[/spring onion|leek|celery|lemongrass/,g('leaf','#8fc06a')],[/red onion/,g('round','#8e3560')],[/white onion/,g('round','#f0e3c4')],
 [/garlic powder|ginger powder/,g('jar','#e6d3a0')],[/garlic/,g('small','#f6efe0')],[/ginger ale/,g('drink','#c9a13b')],[/ginger/,g('long','#d3ab6b')],[/carrot/,g('long','#ee8a2c')],[/sweet potato/,g('long','#c96f3a')],[/potato/,g('round','#d3ab6b')],
@@ -248,14 +248,14 @@ const dueOf=m=>m==='m'?monthEnd(workDay()):sunday(workDay()),slotOf=m=>(m==='m'?
 // Where things are. Ground floor: only fast-moving items; the rest is on the 5th floor.
 const FLOORS=[['5','5th floor'],['g','Ground floor']];
 const PLACES=[
- {k:'freezer',n:'Freezer: meat, fish, frozen',fl:'5',ic:'freezer'},{k:'fridge',n:'Fridge: dairy and bread',fl:'5',ic:'fridge'},{k:'veg',n:'Vegetables and fruit',fl:'5',art:()=>G.leaf('#6aa84f')},
- {k:'dry',n:'Dry store',fl:'5',ic:'dry'},{k:'oils',n:'Oils, sauces, cans, baking',fl:'5',ic:'oil'},{k:'pack',n:'Packaging and cleaning',fl:'5',ic:'foodbox',r:'bar'},
- {k:'gcold',n:'Kitchen fridge and freezer',fl:'g',ic:'fridge'},{k:'gshelf',n:'Kitchen shelf',fl:'g',ic:'dry'},{k:'prep',n:'Prepared in our kitchen',fl:'g',ic:'prep'},{k:'bar',n:'Bar',fl:'g',ic:'water',r:'bar'}];
+ {k:'freezer',n:'Freezer: meat, fish, frozen',fl:'5',ic:'freezer',at:'Look in Freezer 1, 2, 3 and 4.'},{k:'fridge',n:'Fridge: dairy and bread',fl:'5',ic:'fridge',at:'Look in Chiller 3. Fresh milk is in Chiller 1. Long life milk is on the big steel shelf. Check Freezer 4 for buns too.'},{k:'veg',n:'Vegetables and fruit',fl:'5',at:'Look in Chiller 1 and Chiller 2, and inside the green boxes.',art:()=>G.leaf('#6aa84f')},
+ {k:'dry',n:'Dry store',fl:'5',ic:'dry',at:'Look on the big steel shelf and in the other dry shelves.'},{k:'oils',n:'Oils, sauces, cans, baking',fl:'5',ic:'oil',at:'Look on the big steel shelf, all levels, front and back.'},{k:'pack',n:'Packaging and cleaning',fl:'5',ic:'foodbox',r:'bar'},
+ {k:'gcold',n:'Kitchen fridge and freezer',fl:'g',ic:'fridge'},{k:'gshelf',n:'Kitchen shelf',fl:'g',ic:'dry'},{k:'prep',n:'Prepared in our kitchen',fl:'g',ic:'prep'},{k:'bar',n:'Bar',fl:'g',ic:'water',r:'bar',at:'Start with Softdrinks Chiller 1.'}];
 const GROUPS={kitchen:'Kitchen: the chef checks',bar:'Bar, packaging, cleaning: the manager checks'};
 const P1=k=>PLACES.find(p=>p.k===k),floor=k=>FLOORS.find(f=>f[0]===P1(k).fl)[1],roleOf=p=>P1(p).r||'kitchen';
 const FAST={gcold:['2073','02830','2038','2091','2088','2008','1740','1815','1824','2080/01428','1828'],gshelf:['1925','1903','1829','1832']};
 // Full pack sizes we are sure of. Everything else is weighed or counted as a total.
-const PACK={'2073':[2.5,'pack'],'01434':[2,'pack'],'02830':[2,'pack'],'2077':[1,'chicken'],'2086':[1,'pack'],'1832':[1,'carton'],'1828':[1,'carton'],'1820':[1.65,'tub'],'2080/01428':[30,'tray'],'1740':[12,'pack'],'1829':[3.78,'tub']};
+const PACK={'2073':[2.5,'pack'],'01434':[2,'pack'],'02830':[2,'pack'],'2077':[1,'chicken'],'2086':[1,'pack'],'1832':[1,'carton'],'1828':[1,'carton'],'1820':[1.65,'tub'],'2080/01428':[30,'tray'],'1740':[12,'pack'],'1829':[3.78,'tub'],'2008':[2.5,'bag'],'02876':[1.13,'bag'],'02849':[1,'bag'],'02851':[1,'bag'],'1951':[1,'box'],'1752':[2,'bottle']};
 const PROOF=new Set(['2038','02205','2043','2047/2049','8459817','2091','2094','2088','2085','1825']);
 let D={q:[],last:{}},I=[],L=[],mode='m',S=null;
 function placeOf(list,head,code){
@@ -299,7 +299,7 @@ const num=v=>{const s=String(v??'').trim().replace(',','.');return /^\d+(\.\d+)?
 const typed=e=>{const v=num(e.w);return v===null?null:e.g==='g'||e.g==='ml'?v/1000:v};
 const wsum=e=>(e.ws||[]).reduce((a,b)=>a+b,0);
 function total(i){const e=S.c[i.k]||{};if(e.none)return 0;const base=(e.n||0)*i.pk;
-  if(kind(i)==='p')return r3(base+(e.l||0));if(kind(i)==='f')return r3(base+(e.f||0)*i.pk);
+  if(kind(i)==='p')return r3(base+(e.l||0));if(kind(i)==='f')return r3(base+(e.f||0)*i.pk+(e.o==='now'?wsum(e)+(typed(e)||0):0));
   return r3(base+(e.o==='now'?wsum(e)+(typed(e)||0):0))}
 const must=(i,e)=>i.proof&&e.o==='now'&&!e.phf;
 function problem(i){const e=E(i.k);if(e.none)return '';
@@ -335,7 +335,7 @@ function home(){
   <p class="foot">${status?esc(status)+' ':''}<a href="./">Back to the team app</a></p><button class="small" data-a="clear">${S.clr?'Tap again to delete everything counted on this tablet':'Practice only? Clear this count'}</button>`}
 function place(){
   const p=P1(S.place),it=items(p.k),left=it.filter(i=>!state(i)).length,heads=[...new Set(it.map(i=>i.h))];
-  return `<button class="back" data-a="go" data-v="home">All places</button><p class="sub">${floor(p.k)}</p><h1>${p.n}</h1><p class="sub">${left?'Look at the shelf. Tap the picture of what you see.':'Everything here is counted. Well done.'}</p>
+  return `<button class="back" data-a="go" data-v="home">All places</button><p class="sub">${floor(p.k)}</p><h1>${p.n}</h1>${p.at?`<p class="sub"><b>${p.at}</b></p>`:''}<p class="sub">${left?'Look at the shelf. Tap the picture of what you see.':'Everything here is counted. Well done.'}</p>
   <button class="big line" style="margin-top:14px" data-a="find">I see something that is not on this page</button>
   ${heads.map(h=>`<h2>${svg(art('',h))}${esc(h)}</h2><div class="items">${it.filter(i=>i.h===h).map(i=>tile(i,'item',state(i)?(S.c[i.k].none?'None here':fmt(total(i))+' '+i.u)+((S.c[i.k].ph||[]).length?', photo':''):'Not counted')).join('')}</div>`).join('')}
   ${S.free.filter(f=>f.p===p.k).map(f=>`<div class="li"><div><b>${esc(f.n)}</b><small>Not on the list</small></div><div class="n">${esc(f.q)}</div></div>`).join('')}
