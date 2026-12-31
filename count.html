@@ -71,6 +71,7 @@ label{display:block;font-weight:600;margin:16px 0 6px}
 .addw{display:block;margin:12px auto 0;background:none;border:1.5px dashed var(--edge);border-radius:99px;min-height:48px;padding:6px 20px;font-weight:600}
 .cam{position:relative;overflow:hidden}.cam input{position:absolute;inset:0;opacity:0;font-size:100px;cursor:pointer}
 .names{columns:2;column-gap:20px;font-size:16px;margin-top:12px}@media(max-width:480px){.names{columns:1}}
+.opts.loc{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}.opts.sh{grid-template-columns:repeat(5,1fr)}
 </style>
 </head>
 <body>
@@ -251,6 +252,9 @@ const PLACES=[
  {k:'freezer',n:'Freezer: meat, fish, frozen',fl:'5',ic:'freezer',at:'Look in Freezer 1, 2, 3 and 4.'},{k:'fridge',n:'Fridge: dairy and bread',fl:'5',ic:'fridge',at:'Look in Chiller 3. Fresh milk is in Chiller 1. Long life milk is on Dry Items 1. Check Freezer 4 for buns too.'},{k:'veg',n:'Vegetables and fruit',fl:'5',at:'Look in Chiller 1 and Chiller 2, and inside the green boxes.',art:()=>G.leaf('#6aa84f')},
  {k:'dry',n:'Dry store',fl:'5',ic:'dry',at:'Look on Dry Items 1, Dry Items 2 (the paper says Puree/Syrup 1, sacks and boxes at the bottom) and the other dry shelves.'},{k:'oils',n:'Oils, sauces, cans, baking',fl:'5',ic:'oil',at:'Look on Dry Items 1, all levels, front and back.'},{k:'syr',n:'Dry Items 2: purees and syrups',fl:'5',r:'bar',art:()=>G.btl('#b8252f'),at:'Look on Dry Items 2 (the paper says Puree/Syrup 1). Count only the purees, syrups and tiger sugar here. Bottles in the bar are counted in the bar.'},{k:'pack',n:'Packaging and cleaning',fl:'5',ic:'foodbox',r:'bar',at:'There is also a wet wipes box on Dry Items 2 (the paper says Puree/Syrup 1).'},
  {k:'gcold',n:'Kitchen fridge and freezer',fl:'g',ic:'fridge'},{k:'gshelf',n:'Kitchen shelf',fl:'g',ic:'dry'},{k:'prep',n:'Prepared in our kitchen',fl:'g',ic:'prep'},{k:'bar',n:'Bar',fl:'g',ic:'water',r:'bar',at:'Start with Softdrinks Chiller 1. Count only what is in the bar.'}];
+// Where an item can be: name on the paper, number of shelves (0 = chest without shelves). Shelf 1 is the top shelf.
+const UNITS={'Freezer 1':4,'Freezer 2':0,'Freezer 3':0,'Freezer 4':2,'Chiller 1':4,'Chiller 2':4,'Chiller 3':4,'Dry Items 1':5,'Dry Items 2':5,'Kitchen fridge':4,'Kitchen freezer':4,'Kitchen shelf':5,'Softdrinks Chiller 1':3,'Bar shelf':5};
+const AT={freezer:['Freezer 1','Freezer 2','Freezer 3','Freezer 4'],fridge:['Chiller 1','Chiller 2','Chiller 3','Freezer 4','Dry Items 1'],veg:['Chiller 1','Chiller 2','Chiller 3'],dry:['Dry Items 1','Dry Items 2'],oils:['Dry Items 1','Dry Items 2','Chiller 3'],syr:['Dry Items 2'],pack:['Dry Items 1','Dry Items 2'],gcold:['Kitchen fridge','Kitchen freezer'],gshelf:['Kitchen shelf'],prep:['Kitchen fridge','Kitchen freezer','Chiller 1','Chiller 2','Chiller 3','Freezer 1','Freezer 2','Freezer 4'],bar:['Softdrinks Chiller 1','Bar shelf']};
 const GROUPS={kitchen:'Kitchen: the chef checks',bar:'Bar, packaging, cleaning: the manager checks'};
 const P1=k=>PLACES.find(p=>p.k===k),floor=k=>FLOORS.find(f=>f[0]===P1(k).fl)[1],roleOf=p=>P1(p).r||'kitchen';
 const FAST={gcold:['2073','02830','2038','2091','2088','2008','1740','1815','1824','2080/01428','1828'],gshelf:['1925','1903','1829','1832'],syr:['1943','1759','1758','1773','1767','02868','1774','1765','02907','02908','02909','03147','02991','1760','1761','02393']};
@@ -265,11 +269,11 @@ function placeOf(list,head,code){
   return /oil/i.test(head)?'oils':/berries|cheese|dairy/i.test(head)?'fridge':'freezer'}
 function readLists(d){ // keep only what the count needs
   const q=d.questions.filter(x=>x.id.startsWith('stock-')).map(x=>({id:x.id,ord:x.ord,list:x.list}));
-  const last={},c=d.questions.find(x=>x.id==='count-last');
+  const last={},loc={},c=d.questions.find(x=>x.id==='count-last');
   for(const s of c?c.list:[]){const [k,v]=s.split('|').map(x=>x.trim());if(k&&v&&!isNaN(+v))last[k]={v:+v,d:'2026-12-20'}}
   for(const a of d.answers)if(a.qid.startsWith('stock-')){const T=String(a.text||'').split('\n'),m=T[0].match(/(?:week|month) (\d{4}-\d{2}-\d{2})/);if(!m)continue;
-    for(const s of T.slice(1)){const p=s.split(' | ');if(p.length>=4&&!isNaN(+p[2])){const k=/\d/.test(p[0])?p[0]:p[1].toLowerCase();if(!last[k]||last[k].d<=m[1])last[k]={v:+p[2],d:m[1]}}}}
-  return {q,last}}
+    for(const s of T.slice(1)){const p=s.split(' | ');if(p.length>=4&&!isNaN(+p[2])){const k=/\d/.test(p[0])?p[0]:p[1].toLowerCase(),w=p.find(x=>x.startsWith('at: '));if(w)loc[k]=w.slice(4);if(!last[k]||last[k].d<=m[1])last[k]={v:+p[2],d:m[1]}}}}
+  return {q,last,loc}}
 function build(){
   const seen=new Set();I=[];
   for(const q of D.q.filter(q=>mode==='m'?q.id.startsWith('stock-month-'):q.id==='stock-week').sort((a,b)=>a.id<b.id?-1:1)){let h='';
@@ -319,6 +323,8 @@ const own=i=>parts(i).every(x=>state(x)),some=i=>parts(i).some(x=>state(x)),sum=
 // Unusual: far from the last count, or a very big weight typed by hand. The person counting never sees the old number.
 const odd=(i,t)=>{const l=D.last[i.b]&&D.last[i.b].v,min=i.u==='pcs'?10:1;return (l>=min&&(t<l*.3||t>l*3))||(!i.pk&&i.u!=='pcs'&&t>(l?l*3:60)&&t>30)};
 const split=i=>parts(i).filter(x=>state(x)).map(x=>`${floor(x.p)}: ${P1(x.p).n.split(':')[0]} ${fmt(total(x))}`).join(' + ');
+const where=k=>{const e=S.c[k]||{};return e.none?'':[...Object.entries(e.lc||{}).map(([u,n])=>u+(n.length?` ${plural(n.length,'shelf').replace('shelfs','shelves')} ${n.join('+')}`:'')),...(clean(e.lt||'')?[clean(e.lt)]:[])].join(', ')};
+const wheres=i=>parts(i).filter(x=>state(x)).map(x=>where(x.k)).filter(Boolean).join(', '),atCol=t=>t?' | at: '+t:'';
 const inRole=r=>I.filter(i=>roleOf(i.p)===r);
 
 // ---------- Screens ----------
@@ -337,7 +343,7 @@ function place(){
   const p=P1(S.place),it=items(p.k),left=it.filter(i=>!state(i)).length,heads=[...new Set(it.map(i=>i.h))];
   return `<button class="back" data-a="go" data-v="home">All places</button><p class="sub">${floor(p.k)}</p><h1>${p.n}</h1>${p.at?`<p class="sub"><b>${p.at}</b></p>`:''}<p class="sub">${left?'Look at the shelf. Tap the picture of what you see.':'Everything here is counted. Well done.'}</p>
   <button class="big line" style="margin-top:14px" data-a="find">I see something that is not on this page</button>
-  ${heads.map(h=>`<h2>${svg(art('',h))}${esc(h)}</h2><div class="items">${it.filter(i=>i.h===h).map(i=>tile(i,'item',state(i)?(S.c[i.k].none?'None here':fmt(total(i))+' '+i.u)+((S.c[i.k].ph||[]).length?', photo':''):'Not counted')).join('')}</div>`).join('')}
+  ${heads.map(h=>`<h2>${svg(art('',h))}${esc(h)}</h2><div class="items">${it.filter(i=>i.h===h).map(i=>tile(i,'item',state(i)?(S.c[i.k].none?'None here':fmt(total(i))+' '+i.u+(where(i.k)?', '+where(i.k):''))+((S.c[i.k].ph||[]).length?', photo':''):'Not counted')).join('')}</div>`).join('')}
   ${S.free.filter(f=>f.p===p.k).map(f=>`<div class="li"><div><b>${esc(f.n)}</b><small>Not on the list</small></div><div class="n">${esc(f.q)}</div></div>`).join('')}
   ${left?`<button class="big line" data-a="go" data-v="rest">The other ${left} ${plural(left,'item')} ${left===1?'is':'are'} not here</button>`:''}<button class="big" data-a="go" data-v="home">${left?'Stop here, continue later':'Choose the next place'}</button>`}
 const tile=(i,a,t)=>`<button class="tile ${state(i)}" data-a="${a}" data-v="${esc(i.k)}">${svg(art(i.n,i.h))}<b>${esc(i.n)}</b><span>${esc(t)}</span></button>`;
@@ -356,6 +362,9 @@ function weightBox(i,e){const u=e.g||i.u;return `<div class="wt"><input id="w" i
   <button class="addw" data-a="more">+ ${i.u==='kg'?'Another box to weigh':'Add another amount'}</button>`}
 const file=t=>`<label class="cam">${pic('cam')}${t}<input type="file" accept="image/*" capture="environment" data-file aria-label="${t}"></label>`;
 function photoBox(i,e){const n=(e.ph||[]).length;return `<div class="photo" style="flex-wrap:wrap">${n?`<b>${n} ${plural(n,'photo')} added</b>`:''}${e.up?'<b>Uploading…</b>':file(n?'Another photo':must(i,e)?'Take a photo of the scale':'Add a photo')}</div>`}
+function whereBox(i,e){const lc=e.lc||{},l=D.loc&&D.loc[i.b],us=[...new Set([...AT[i.p],...Object.keys(lc)])];return `<p class="q">Where is it?</p><p class="sub" style="text-align:center">Tap every place where you found it.${l?` Last time: ${esc(l)}.`:''}</p><div class="opts loc">${us.map(u=>opt('unitat',u,!!lc[u],u)).join('')}</div>
+  ${Object.keys(lc).filter(u=>UNITS[u]).map(u=>`<p class="q">${u}: which shelf?</p><p class="sub" style="text-align:center">1 is the top shelf.</p><div class="opts f sh">${[...Array(UNITS[u])].map((_,n)=>`<button data-a="shelf" data-v="${n+1}" data-u="${u}" aria-label="${u}, shelf ${n+1}" aria-pressed="${lc[u].includes(n+1)}">${n+1}</button>`).join('')}</div>`).join('')}
+  <label for="lt">Another place? Write it here</label><input class="fld" id="lt" autocomplete="off" maxlength="60" value="${esc(e.lt||'')}">`}
 function item(){
   const i=by(S.item),e=E(i.k),k=kind(i);if(k==='w'&&!packs(i))e.o='now';
   let h=`<div class="top"><button class="back" data-a="go" data-v="${S.from==='check'?'check':'place'}">Back</button><span>${floor(i.p)}, ${esc(P1(i.p).n.split(':')[0])}</span></div><div class="hero">${svg(art(i.n,i.h))}<h1>${esc(i.n)}</h1><p class="sub">${packs(i)?`1 ${i.w} = ${fmt(i.pk)} ${i.u}`:i.u==='kg'?'Put it on the scale. Box empty first, then press zero.':i.u==='l'?'Read the litres on the bottles and add them.':'Count every piece.'}</p></div>`;
@@ -366,11 +375,11 @@ function item(){
     if(k==='w'){h+=packs(i)?`<p class="q">Is there an open ${i.w}?</p><div class="opts" style="grid-template-columns:1fr 1fr">${opt('o','no',e.o==='no','No')+opt('o','now',e.o==='now','Yes, weigh it')}</div>`:`<p class="q">${i.u==='kg'?'What does the scale show?':i.u==='l'?'How many litres in total?':'How many pieces?'}</p>`;if(e.o==='now')h+=weightBox(i,e)}
     if(k==='p')h+=`<p class="q">Loose pieces, outside a full ${i.w}?</p>${stepper('l',e.l)}`;
     if(k==='f')h+=`<p class="q">Is one ${i.w} open? How full is it?</p><div class="opts f">${[[0,'None open'],[.25,'¼'],[.5,'½'],[.75,'¾']].map(([v,t])=>opt('f',v,(e.f||0)===v,t)).join('')}</div>`;
-    h+=photoBox(i,e)}
+    h+=whereBox(i,e)+photoBox(i,e)}
   return h+`<div class="tot" id="tot"></div><div id="msg"></div><div class="row"><button class="big line" data-a="none">${e.none?'I found some':'None here'}</button><button class="big" data-a="next" id="next">Save</button></div>`}
 function check(){
   const r=S.grp,all=inRole(r),cnt=all.filter(some),miss=all.filter(i=>!own(i)),fl=cnt.filter(i=>own(i)&&odd(i,sum(i))),left=fl.filter(i=>!S.ok[i.b]),rest=cnt.filter(i=>!fl.includes(i)),free=S.free.filter(f=>roleOf(f.p)===r);
-  const row=i=>`<div class="li">${svg(art(i.n,i.h))}<div><b>${esc(i.n)}</b><small>${esc(split(i))}${parts(i).some(x=>(S.c[x.k]?.ph||[]).length)?', photo':''}</small></div><div class="n">${fmt(sum(i))} ${i.u}</div></div>`;
+  const row=i=>`<div class="li">${svg(art(i.n,i.h))}<div><b>${esc(i.n)}</b><small>${esc(split(i))}${wheres(i)?'. '+esc(wheres(i)):''}${parts(i).some(x=>(S.c[x.k]?.ph||[]).length)?', photo':''}</small></div><div class="n">${fmt(sum(i))} ${i.u}</div></div>`;
   const re=i=>parts(i).map(x=>`<button data-a="recount" data-v="${esc(x.k)}">${parts(i).length>1?'Count again: '+floor(x.p):'Count it again'}</button>`).join('');
   return `<button class="back" data-a="go" data-v="home">All places</button><h1>Check the count</h1><p class="sub">${GROUPS[r]}.${S.sent[r]?` Sent at ${esc(S.sent[r])}. If you change something, send it again.`:''}</p>
   ${miss.length?`<div class="warn">${miss.length} ${plural(miss.length,'item')} not finished<p>${miss.slice(0,12).map(i=>esc(i.n)).join(', ')}${miss.length>12?' and more':''}</p></div>`:''}
@@ -403,7 +412,7 @@ function touched(i){delete S.ok[i.b];const r=roleOf(i.p);S.part[r]=[];if(!S.who.
 function commit(){
   const i=by(S.item),e=E(i.k);if(problem(i))return;
   const oth=parts(i).filter(x=>x.k!==i.k),t=r3(total(i)+oth.reduce((n,x)=>n+(state(x)?total(x):0),0));
-  if(oth.every(x=>state(x))&&odd(i,t)&&!S.again&&!e.sure){S.c[i.k]={ph:e.ph,phf:e.phf};S.again=1;return draw(1)}
+  if(oth.every(x=>state(x))&&odd(i,t)&&!S.again&&!e.sure){S.c[i.k]={ph:e.ph,phf:e.phf,lc:e.lc,lt:e.lt};S.again=1;return draw(1)}
   if(e.none)S.c[i.k]={none:1,done:1,sure:1};else{const w=typed(e);if(kind(i)==='w'&&e.o==='now'){if(w)e.ws=[...(e.ws||[]),r3(w)];e.w=''}e.done=1;e.sure=S.again?1:0}
   touched(i);S.again=0;S.item='';S.old='';say(`${i.n}: saved`);
   const it=items(i.p),at=it.findIndex(x=>x.k===i.k),nx=[...it.slice(at+1),...it.slice(0,at)].find(x=>!state(x));
@@ -414,7 +423,7 @@ const head=()=>`Day ${workDay()} · ${S.slot}`;
 function chunks(lines,max=4300){const out=[];let c=[],n=0;for(const l of lines){if(n+l.length+1>max&&c.length){out.push(c);c=[];n=0}c.push(l);n+=l.length+1}if(c.length)out.push(c);return out}
 async function backup(p){ // a copy to the sheet when one place is finished, in case the tablet breaks
   const it=items(p);if(S.bk[p]||!it.every(i=>state(i)))return;S.bk[p]=1;const s=S;
-  try{for(const c of chunks(it.map(i=>`${i.c} | ${i.n} | ${total(i)} | ${i.u}`)))await call('submit',pin,'count-copy','count',`${head()}\n${floor(p)}, ${P1(p).n} (copy, not checked yet)\n${c.join('\n')}`,name,[])}catch(e){s.bk[p]=0}}
+  try{for(const c of chunks(it.map(i=>`${i.c} | ${i.n} | ${total(i)} | ${i.u}`+atCol(where(i.k)))))await call('submit',pin,'count-copy','count',`${head()}\n${floor(p)}, ${P1(p).n} (copy, not checked yet)\n${c.join('\n')}`,name,[])}catch(e){s.bk[p]=0}}
 async function send(b){
   const r=S.grp,who=clean($('#cby').value).slice(0,60),miss=inRole(r).filter(i=>!own(i)),er=$('#ce');S.cby=who;
   if(!who){er.textContent='Please write your name.';return}
@@ -422,7 +431,7 @@ async function send(b){
   b.disabled=true;b.textContent='Sending… please wait';er.textContent='';
   const jobs=[],foot=[`Counted by: ${clean(S.who.join(', '))}. Checked by: ${who}`],free=S.free.filter(f=>roleOf(f.p)===r);
   for(const id of [...new Set(inRole(r).map(i=>i.list))]){const l=inRole(r).filter(i=>i.list===id),done=l.filter(own),no=l.filter(i=>!own(i));if(!done.length&&!no.some(some))continue;
-    const lines=done.map(i=>`${i.c} | ${i.n} | ${sum(i)} | ${i.u}`+(parts(i).length>1?' | '+split(i):'')).concat(no.filter(some).map(i=>`${i.c} | ${i.n} | ${sum(i)} | ${i.u} | NOT FINISHED, only ${split(i)}`));
+    const lines=done.map(i=>`${i.c} | ${i.n} | ${sum(i)} | ${i.u}`+(parts(i).length>1?' | '+split(i):'')+atCol(wheres(i))).concat(no.filter(some).map(i=>`${i.c} | ${i.n} | ${sum(i)} | ${i.u} | NOT FINISHED, only ${split(i)}`+atCol(wheres(i))));
     const ch=chunks(lines),urls=[...new Set(l.flatMap(i=>parts(i).flatMap(x=>S.c[x.k]?.ph||[])))],nn=no.filter(i=>!some(i));
     ch.forEach((c,n)=>{const end=n===ch.length-1;jobs.push({id,t:[head(),...c,...(end&&nn.length?[`Not counted (${nn.length}): ${nn.map(i=>i.n).join('; ').slice(0,400)}`]:[]),...(end?foot:[])].join('\n'),u:end?urls:[]})})}
   if(free.length)chunks(free.map(f=>`Not on the list: ${f.n}, ${f.q} (${floor(f.p)}, ${P1(f.p).n})`)).forEach(c=>jobs.push({id:'count-extra',t:[head(),...c,...foot].join('\n'),u:[]}));
@@ -447,13 +456,15 @@ const A={
   free:()=>{const n=clean($('#fn').value).slice(0,80),q=clean($('#fq').value).slice(0,40);if(!n||!q){$('#fe').textContent='Please write what it is and how much.';return}S.free.push({p:S.place,n,q});touched({b:'',p:S.place});S.view='place';say(n+': saved');draw(1)},
   zero:()=>{for(const i of items(S.place).filter(i=>!state(i))){S.c[i.k]={none:1,done:1,sure:1};touched(i)}S.view='place';draw(1);backup(S.place)},
   check:v=>{S.grp=v;S.view='check';draw(1)},
-  recount:v=>{S.place=by(v).p;openItem(v,'check');S.c[v]={};S.bk[S.place]=0;draw(1)},
+  recount:v=>{S.place=by(v).p;openItem(v,'check');{const {lc,lt}=S.c[v]||{};S.c[v]={lc,lt}}S.bk[S.place]=0;draw(1)},
   right:v=>{S.ok[v]=1;draw()},
   go:v=>{drop();S.view=v;draw(1)},
   add:(v,b)=>{const e=E(S.item),f=b.dataset.f;e[f]=Math.max(0,(e[f]||0)+ +v);$('#o-'+f).textContent=e[f];live();save()},
   o:v=>{const e=E(S.item);e.o=v;if(v!=='now'){e.w='';e.ws=[]}draw();if(v==='now')$('#w').focus()},
   f:v=>{E(S.item).f=+v;draw()},
   unit:v=>{E(S.item).g=v;draw()},
+  unitat:v=>{const e=E(S.item),l=e.lc=e.lc||{};if(l[v])delete l[v];else l[v]=[];draw()},
+  shelf:(v,b)=>{const l=E(S.item).lc,u=b.dataset.u;l[u]=l[u].includes(+v)?l[u].filter(x=>x!==+v):[...l[u],+v].sort((a,b)=>a-b);draw()},
   more:()=>{const e=E(S.item),w=typed(e);if(!w)return say('Write the number first');e.ws=[...(e.ws||[]),r3(w)];e.w='';draw();$('#w').focus()},
   undo:()=>{E(S.item).ws.pop();draw()},
   none:()=>{const e=E(S.item);S.c[S.item]=e.none?{}:{none:1};draw()},
@@ -462,7 +473,7 @@ const A={
 };
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');if(!b||b.disabled)return;toast.hidden=true;A[b.dataset.a](b.dataset.v,b)});
 document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.matches('.li[data-a]'))ev.target.click()});
-document.addEventListener('input',ev=>{const x=ev.target;if(x.id==='w'){E(S.item).w=x.value;live();save()}else if(x.id==='q')$('#res').innerHTML=found(x.value);else if(x.id==='cby')S.cby=x.value});
+document.addEventListener('input',ev=>{const x=ev.target;if(x.id==='w'){E(S.item).w=x.value;live();save()}else if(x.id==='lt'){E(S.item).lt=x.value;save()}else if(x.id==='q')$('#res').innerHTML=found(x.value);else if(x.id==='cby')S.cby=x.value});
 document.addEventListener('change',ev=>{if(ev.target.matches('[data-file]')&&ev.target.files[0])photo(ev.target.files[0])});
 document.addEventListener('submit',ev=>{ev.preventDefault();const n=clean($('#nm').value).slice(0,60),p=$('#pin').value.trim();if(!n||!p){$('#ge').textContent='Please write both.';return}name=n;pin=p;store.set('cartel-name',n);store.set('cartel-pin',p);if(S)delete S.whoed;I.length?draw(1):load()});
 async function load(){
