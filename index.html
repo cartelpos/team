@@ -44,7 +44,7 @@ header p{margin:10px 0 0;font-size:18px}
 .quick b{display:block;font-size:21px;line-height:1.2;color:var(--blue)}
 .quick p{margin:4px 0 12px;color:var(--mute);font-size:15px}
 .quick div{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.quick button{min-height:48px;border:0;border-radius:99px;background:var(--ink);color:#fff;font-weight:600}
+.quick .go{display:grid;place-items:center;text-decoration:none}.quick button,.quick .go{min-height:48px;border:0;border-radius:99px;background:var(--ink);color:#fff;font-weight:600}
 .lead{font-size:21px;line-height:1.25;margin:26px 2px 0;font-weight:700}
 .lead:first-child{margin-top:8px}
 .lead+.roles{margin-top:12px}
@@ -171,6 +171,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
     <p class="lead">Daily checks: where do you work?</p>
     <div class="roles" id="areas"></div>
     <div class="quick waste" id="quick" hidden></div>
+    <div class="quick waste"><b>Stock count</b><p>Count with pictures, place by place. Use the restaurant's tablet.</p><div style="grid-template-columns:1fr"><a class="go" href="count.html">Open the stock count</a></div></div>
     <p class="lead">Questions from the office</p>
     <div class="roles" id="roles"></div>
   </section>
@@ -470,8 +471,6 @@ function areaDefs(k){ // everything one area has to do today
   if(wq){const n=recs(wq.id).filter(r=>r.qid===wq.id&&r.day===w.day).flatMap(r=>r.lines.filter(wline)).length;out.push({id:wq.id,slot:'any',type:'waste',title:wq.title,rec:null,due:false,sub:n?n+' written today. Tap to add more':'When it happens'})}
   for(const e of ['open','close']){const q=Q.get('chk-'+a+'-'+e);if(!q)continue;const rec=sentSlot(q.id,w.day);
     out.push({id:q.id,slot:'list',type:'list',title:q.title,rec,due:!rec&&(e==='open'?w.h<14:w.h>=23),late:!rec&&e==='open'&&w.h>=9&&w.h<17,sub:rec?sig(rec):e==='open'?(w.h>=17?'Not sent today':'Due 9 AM'):'When you close'})}
-  for(const q of [...Q.values()].filter(q=>q.id.startsWith('stock-')&&q.role===a).sort((x,y)=>x.ord-y.ord)){
-    const s=stockInfo(q);out.push({id:q.id,slot:s.slot,type:'stock',title:q.title,rec:s.rec,wait:s.wait,due:!s.rec&&!s.wait&&s.today>=s.due,late:!s.rec&&!s.wait&&s.today>s.due,sub:s.rec?sig(s.rec):(s.wait?'Starts ':'Due ')+nice(s.due)})}
   return out;
 }
 // ---------- Thrown away food and staff meals ----------
@@ -573,10 +572,10 @@ function recHtml(r){
 }
 let recDays=7,recType='all';
 function renderRecords(el){
-  const from=addDays(work().day,1-recDays),pre=recType==='all'?['chk-','temp-','waste-','stock-']:[recType];
+  const from=addDays(work().day,1-recDays),pre=recType==='all'?['chk-','temp-','waste-']:[recType];
   const l=pre.flatMap(recs).filter(r=>r.day>=from).sort((a,b)=>a.at<b.at?1:-1);
   const b=(k,v,t)=>`<button class="chip" data-${k}="${v}" aria-pressed="${String(k==='days'?recDays:recType)===String(v)}">${t}</button>`;
-  let h=`<div class="noprint"><h2>Records</h2><div class="chips">${b('days',1,'Today')+b('days',7,'7 days')+b('days',31,'31 days')+b('days',366,'1 year')}</div><div class="chips">${b('rtype','all','All')+b('rtype','temp-','Temperatures')+b('rtype','chk-','Checklists')+b('rtype','waste-','Thrown away')+b('rtype','stock-','Stock counts')}</div><button class="add" data-print>Print or save as PDF</button></div><h2>CARTEL Restaurant, ${nice(from)} ${from.slice(0,4)} to ${nice(work().day)} ${work().day.slice(0,4)}</h2>`;
+  let h=`<div class="noprint"><h2>Records</h2><div class="chips">${b('days',1,'Today')+b('days',7,'7 days')+b('days',31,'31 days')+b('days',366,'1 year')}</div><div class="chips">${b('rtype','all','All')+b('rtype','temp-','Temperatures')+b('rtype','chk-','Checklists')+b('rtype','waste-','Thrown away')}</div><button class="add" data-print>Print or save as PDF</button></div><h2>CARTEL Restaurant, ${nice(from)} ${from.slice(0,4)} to ${nice(work().day)} ${work().day.slice(0,4)}</h2>`;
   if(!l.length)h+='<div class="empty">Nothing sent in these days.</div>';
   let day='';for(const r of l){if(r.day!==day){day=r.day;h+=`<h2>${nice(day)}</h2>`}const q=Q.get(r.qid);h+=`<div style="margin:0 0 18px"><b>${esc(q?q.title:r.qid.startsWith('temp-again-')?'Measured again':r.qid)}</b>${r.slot&&!/^(week|month) /.test(r.slot)?' · '+esc(r.slot):''}<p class="lim" style="margin-bottom:6px">${esc(r.at)} · ${esc(r.name)}${r.photos?` · ${r.photos} photo${r.photos>1?'s':''}`:''}</p>${recHtml(r)}</div>`}
   el.innerHTML=h;
