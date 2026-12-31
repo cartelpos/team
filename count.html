@@ -313,7 +313,7 @@ function problem(i){const e=E(i.k);if(e.none)return '';
     if(e.o==='now'){const w=typed(e),has=wsum(e)>0,blank=!String(e.w??'').trim();
       if(!blank&&w===null)return 'Write only a number';
       if(!w&&!has)return i.u==='kg'?'Write the weight':'Write the amount';
-      if(packs(i)&&wsum(e)+(w||0)>=i.pk)return 'heavy';
+      if(packs(i)&&!e.all&&wsum(e)+(w||0)>=i.pk)return 'heavy';
       if(must(i,e)&&!(e.ph||[]).length)return 'Take a photo of the scale'}}
   if(kind(i)==='p'&&e.l>=i.pk)return 'loose';
   return ''}
@@ -371,8 +371,8 @@ function item(){
   if(S.again)h+=`<div class="warn">Please count this one again<p>${parts(i).length>1?'The total of all places looks unusual.':'The number looks unusual.'} Look behind other boxes and check the lower shelf, then enter it once more.</p></div>`;
   if(e.none)h+=`<div class="tot">None here: 0 ${i.u}</div>`;
   else{
-    if(packs(i))h+=`<p class="q">How many full ${plural(2,i.w)}?</p>${stepper('n',e.n)}`;
-    if(k==='w'){h+=packs(i)?`<p class="q">Is there an open ${i.w}?</p><div class="opts" style="grid-template-columns:1fr 1fr">${opt('o','no',e.o==='no','No')+opt('o','now',e.o==='now','Yes, weigh it')}</div>`:`<p class="q">${i.u==='kg'?'What does the scale show?':i.u==='l'?'How many litres in total?':'How many pieces?'}</p>`;if(e.o==='now')h+=weightBox(i,e)}
+    if(packs(i)&&!e.all)h+=`<p class="q">How many full ${plural(2,i.w)}?</p>${stepper('n',e.n)}`;
+    if(k==='w'){h+=packs(i)?`<p class="q">Is there an open ${i.w}?</p><div class="opts" style="grid-template-columns:1fr 1fr">${opt('o','no',e.o==='no','No')+opt('o','now',e.o==='now'&&!e.all,'Yes, weigh it')}</div><div class="opts" style="grid-template-columns:1fr;margin-top:10px">${opt('o','all',!!e.all,'I put everything on the scale together')}</div>${e.all?'<p class="q">What does the scale show?</p>':''}`:`<p class="q">${i.u==='kg'?'What does the scale show?':i.u==='l'?'How many litres in total?':'How many pieces?'}</p>`;if(e.o==='now')h+=weightBox(i,e)}
     if(k==='p')h+=`<p class="q">Loose pieces, outside a full ${i.w}?</p>${stepper('l',e.l)}`;
     if(k==='f')h+=`<p class="q">Is one ${i.w} open? How full is it?</p><div class="opts f">${[[0,'None open'],[.25,'¼'],[.5,'½'],[.75,'¾']].map(([v,t])=>opt('f',v,(e.f||0)===v,t)).join('')}</div>`;
     h+=whereBox(i,e)+photoBox(i,e)}
@@ -396,7 +396,7 @@ function live(){ // total and messages, without redrawing the field being typed 
   if(!e.none){const x=[];if(packs(i)&&e.n)x.push(`${e.n} ${plural(e.n,i.w)}`);if(k==='w'&&e.o==='now'){for(const v of e.ws||[])x.push(fmt(v)+' '+i.u);if(w)x.push(fmt(w)+' '+i.u)}if(k==='p'&&e.l)x.push(e.l+' loose');if(k==='f'&&e.f)x.push({.25:'¼',.5:'½',.75:'¾'}[e.f]+' '+i.w);
     if(x.length)s=(x.length>1||packs(i)?x.join(' + ')+' = ':'')+fmt(total(i))+' '+i.u}
   t.textContent=s;const warn=(a,b)=>`<div class="warn">${a}<p>${b}</p></div>`;
-  m.innerHTML=p==='heavy'?warn('Check the weight',`An open ${i.w} must weigh less than a full one (${fmt(i.pk)} kg). Is the scale showing grams? Tap g. Is it a full ${i.w}? Tap + instead.`):p==='loose'?warn(`That makes a full ${i.w}`,`${i.pk} pieces are one ${i.w}. Tap + at the top instead.`):!i.pk&&i.u!=='pcs'&&w>60?warn(i.u==='l'?'Is this in ml?':'Is the scale showing grams?',`Then tap ${sm(i)} next to the number. If it is really ${fmt(w)} ${i.u}, you can save it.`):'';
+  m.innerHTML=p==='heavy'?warn('Check the weight',`An open ${i.w} must weigh less than a full one (${fmt(i.pk)} kg). Is the scale showing grams? Tap g. Is it a full ${i.w}? Tap + instead.<br><button class="addw" data-a="o" data-v="all">I put everything on the scale together</button>`):p==='loose'?warn(`That makes a full ${i.w}`,`${i.pk} pieces are one ${i.w}. Tap + at the top instead.`):(!i.pk||e.all)&&i.u!=='pcs'&&w>60?warn(i.u==='l'?'Is this in ml?':'Is the scale showing grams?',`Then tap ${sm(i)} next to the number. If it is really ${fmt(w)} ${i.u}, you can save it.`):'';
   n.disabled=!!p;n.textContent=p==='heavy'||p==='loose'?'Check the number':p||'Save'}
 function draw(top){
   if(!pin||!name||S&&S.whoed)app.innerHTML=gate();
@@ -460,7 +460,7 @@ const A={
   right:v=>{S.ok[v]=1;draw()},
   go:v=>{drop();S.view=v;draw(1)},
   add:(v,b)=>{const e=E(S.item),f=b.dataset.f;e[f]=Math.max(0,(e[f]||0)+ +v);$('#o-'+f).textContent=e[f];live();save()},
-  o:v=>{const e=E(S.item);e.o=v;if(v!=='now'){e.w='';e.ws=[]}draw();if(v==='now')$('#w').focus()},
+  o:v=>{const e=E(S.item);e.all=v==='all'?1:0;if(v==='all'){e.n=0;v='now'}e.o=v;if(v!=='now'){e.w='';e.ws=[]}draw();if(v==='now')$('#w').focus()},
   f:v=>{E(S.item).f=+v;draw()},
   unit:v=>{E(S.item).g=v;draw()},
   unitat:v=>{const e=E(S.item),l=e.lc=e.lc||{};if(l[v])delete l[v];else l[v]=[];draw()},
