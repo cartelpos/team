@@ -288,7 +288,7 @@ function build(){
 // ---------- State: stays on this tablet until it is sent ----------
 const key=()=>'cartel-count#'+slotOf(mode);
 const fresh=()=>({slot:slotOf(mode),view:'home',c:{},ok:{},extra:[],free:[],place:'',item:'',from:'',who:[],bk:{},sent:{},part:{}});
-function open_(m){mode=m;let s=null;try{s=JSON.parse(store.get(key()))}catch(e){}S=s&&s.c?s:fresh();delete S.clr;delete S.whoed;for(const k in S.c)delete S.c[k].up;build();
+function open_(m){mode=m;let s=null;try{s=JSON.parse(store.get(key()))}catch(e){}S=s&&s.c?s:fresh();delete S.clr;delete S.whoed;for(const k in S.c)delete S.c[k].up;build();toKg();
   // Some tablets close the page while the camera is open: come back to the same item.
   if(S.view==='item'&&!by(S.item)){S.view='home';S.item=''}}
 let full=false;const save=()=>{if(S&&!store.set(key(),JSON.stringify(S))&&!full){full=true;say('This tablet is full. Please tell the manager.')}};
@@ -301,6 +301,11 @@ const E=k=>S.c[k]||(S.c[k]={});
 const sm=i=>i.u==='l'?'ml':'g';
 const num=v=>{const s=String(v??'').trim().replace(',','.');return /^\d+(\.\d+)?$|^\.\d+$/.test(s)?+s:null};
 const typed=e=>{const v=num(e.w);return v===null?null:e.g==='g'||e.g==='ml'?v/1000:v};
+// The scale stops at 30 kg, so 200 or more in kg is the number in grams (2.560 typed as 2560).
+const GRAMS=200,grams=(i,v)=>i.u!=='pcs'&&v>=GRAMS;
+// Counts saved before this check existed: turn those numbers into kg and send a right copy.
+function toKg(){let n=0;for(const i of L){const e=S.c[i.k];if(!e||!(e.ws||[]).some(v=>grams(i,v)))continue;e.ws=e.ws.map(v=>grams(i,v)?r3(v/1000):v);delete S.ok[i.b];const r=roleOf(i.p);delete S.sent[r];S.part[r]=[];S.bk[i.p]=0;n++}
+  if(n){save();say(`${n} ${plural(n,'weight')} typed in grams: changed to kg`)}}
 const wsum=e=>(e.ws||[]).reduce((a,b)=>a+b,0);
 function total(i){const e=S.c[i.k]||{};if(e.none)return 0;const base=(e.n||0)*i.pk;
   if(kind(i)==='p')return r3(base+(e.l||0));if(kind(i)==='f')return r3(base+(e.f||0)*i.pk+(e.o==='now'?wsum(e)+(typed(e)||0):0));
@@ -313,6 +318,7 @@ function problem(i){const e=E(i.k);if(e.none)return '';
     if(e.o==='now'){const w=typed(e),has=wsum(e)>0,blank=!String(e.w??'').trim();
       if(!blank&&w===null)return 'Write only a number';
       if(!w&&!has)return i.u==='kg'?'Write the weight':'Write the amount';
+      if(grams(i,w))return 'grams';
       if(packs(i)&&!e.all&&wsum(e)+(w||0)>=i.pk)return 'heavy';
       if(must(i,e)&&!(e.ph||[]).length)return 'Take a photo of the scale'}}
   if(kind(i)==='p'&&e.l>=i.pk)return 'loose';
@@ -396,8 +402,8 @@ function live(){ // total and messages, without redrawing the field being typed 
   if(!e.none){const x=[];if(packs(i)&&e.n)x.push(`${e.n} ${plural(e.n,i.w)}`);if(k==='w'&&e.o==='now'){for(const v of e.ws||[])x.push(fmt(v)+' '+i.u);if(w)x.push(fmt(w)+' '+i.u)}if(k==='p'&&e.l)x.push(e.l+' loose');if(k==='f'&&e.f)x.push({.25:'¼',.5:'½',.75:'¾'}[e.f]+' '+i.w);
     if(x.length)s=(x.length>1||packs(i)?x.join(' + ')+' = ':'')+fmt(total(i))+' '+i.u}
   t.textContent=s;const warn=(a,b)=>`<div class="warn">${a}<p>${b}</p></div>`;
-  m.innerHTML=p==='heavy'?warn('Check the weight',`An open ${i.w} must weigh less than a full one (${fmt(i.pk)} kg). Is the scale showing grams? Tap g. Is it a full ${i.w}? Tap + instead.<br><button class="addw" data-a="o" data-v="all">I put everything on the scale together</button>`):p==='loose'?warn(`That makes a full ${i.w}`,`${i.pk} pieces are one ${i.w}. Tap + at the top instead.`):(!i.pk||e.all)&&i.u!=='pcs'&&w>60?warn(i.u==='l'?'Is this in ml?':'Is the scale showing grams?',`Then tap ${sm(i)} next to the number. If it is really ${fmt(w)} ${i.u}, you can save it.`):'';
-  n.disabled=!!p;n.textContent=p==='heavy'||p==='loose'?'Check the number':p||'Save'}
+  m.innerHTML=p==='grams'?warn(i.u==='l'?'This looks like ml':'This looks like grams',`<button class="addw" data-a="unit" data-v="${sm(i)}">Yes, it is ${fmt(w/1000)} ${i.u}</button>`):p==='heavy'?warn('Check the weight',`An open ${i.w} must weigh less than a full one (${fmt(i.pk)} kg). Is the scale showing grams? Tap g. Is it a full ${i.w}? Tap + instead.<br><button class="addw" data-a="o" data-v="all">I put everything on the scale together</button>`):p==='loose'?warn(`That makes a full ${i.w}`,`${i.pk} pieces are one ${i.w}. Tap + at the top instead.`):(!i.pk||e.all)&&i.u!=='pcs'&&w>60?warn(i.u==='l'?'Is this in ml?':'Is the scale showing grams?',`Then tap ${sm(i)} next to the number. If it is really ${fmt(w)} ${i.u}, you can save it.`):'';
+  n.disabled=!!p;n.textContent=p==='grams'||p==='heavy'||p==='loose'?'Check the number':p||'Save'}
 function draw(top){
   if(!pin||!name||S&&S.whoed)app.innerHTML=gate();
   else if(!I.length)app.innerHTML=`<h1>Stock count</h1><p class="sub">${esc(status||'Loading the list…')}</p>${status?'<button class="big" data-a="reload">Try again</button>':''}`;
@@ -422,8 +428,8 @@ function commit(){
 const head=()=>`Day ${workDay()} · ${S.slot}`;
 function chunks(lines,max=4300){const out=[];let c=[],n=0;for(const l of lines){if(n+l.length+1>max&&c.length){out.push(c);c=[];n=0}c.push(l);n+=l.length+1}if(c.length)out.push(c);return out}
 async function backup(p){ // a copy to the sheet when one place is finished, in case the tablet breaks
-  const it=items(p);if(S.bk[p]||!it.every(i=>state(i)))return;S.bk[p]=1;const s=S;
-  try{for(const c of chunks(it.map(i=>`${i.c} | ${i.n} | ${total(i)} | ${i.u}`+atCol(where(i.k)))))await call('submit',pin,'count-copy','count',`${head()}\n${floor(p)}, ${P1(p).n} (copy, not checked yet)\n${c.join('\n')}`,name,[])}catch(e){s.bk[p]=0}}
+  const it=items(p);if(S.bk[p]||!it.every(i=>state(i)))return;S.bk[p]=1;const s=S,cp=s.cp=s.cp||[];save();
+  try{for(const c of chunks(it.map(i=>`${i.c} | ${i.n} | ${total(i)} | ${i.u}`+atCol(where(i.k))))){const h=p+c.join('\n');if(cp.includes(h))continue;await call('submit',pin,'count-copy','count',`${head()}\n${floor(p)}, ${P1(p).n} (copy, not checked yet)\n${c.join('\n')}`,name,[]);cp.push(h);if(S===s)save()}}catch(e){s.bk[p]=0;if(S===s)save()}}
 async function send(b){
   const r=S.grp,who=clean($('#cby').value).slice(0,60),miss=inRole(r).filter(i=>!own(i)),er=$('#ce');S.cby=who;
   if(!who){er.textContent='Please write your name.';return}
@@ -465,7 +471,7 @@ const A={
   unit:v=>{E(S.item).g=v;draw()},
   unitat:v=>{const e=E(S.item),l=e.lc=e.lc||{};if(l[v])delete l[v];else l[v]=[];draw()},
   shelf:(v,b)=>{const l=E(S.item).lc,u=b.dataset.u;l[u]=l[u].includes(+v)?l[u].filter(x=>x!==+v):[...l[u],+v].sort((a,b)=>a-b);draw()},
-  more:()=>{const e=E(S.item),w=typed(e);if(!w)return say('Write the number first');e.ws=[...(e.ws||[]),r3(w)];e.w='';draw();$('#w').focus()},
+  more:()=>{const e=E(S.item),w=typed(e);if(!w)return say('Write the number first');if(problem(by(S.item))==='grams')return live();e.ws=[...(e.ws||[]),r3(w)];e.w='';draw();$('#w').focus()},
   undo:()=>{E(S.item).ws.pop();draw()},
   none:()=>{const e=E(S.item);S.c[S.item]=e.none?{}:{none:1};draw()},
   next:commit,send:(v,b)=>send(b),
@@ -479,9 +485,10 @@ document.addEventListener('submit',ev=>{ev.preventDefault();const n=clean($('#nm
 async function load(){
   if(!pin)return draw();
   status='';try{D=JSON.parse(store.get('cartel-count-lists'))||D}catch(e){}
-  const d0=workDay(),me=monthEnd(d0),auto=d0>=addDays(me,-1)&&d0<=addDays(me,1)?'m':'w';
+  const d0=workDay(),me=monthEnd(d0),open=()=>{try{const s=JSON.parse(store.get('cartel-count#month '+me));return d0>=me&&Object.values(s.c).some(e=>e.done)&&!(s.sent.kitchen&&s.sent.bar)}catch(e){return false}},
+    auto=d0>=addDays(me,-1)&&d0<=addDays(me,1)||open()?'m':'w'; // a month-end count that is not sent yet stays first
   if(D.q.length&&!S)open_(auto);draw();
-  try{D=readLists(await call('getData',pin));store.set('cartel-count-lists',JSON.stringify(D));if(!S)open_(auto);else build();
+  try{D=readLists(await call('getData',pin));store.set('cartel-count-lists',JSON.stringify(D));if(!S)open_(auto);else{build();toKg()}
     if(S.view!=='item'&&S.view!=='find')draw();for(const p of places())backup(p.k)}
   catch(e){if(String(e&&e.message||e).includes('WRONG_PIN')){pin='';store.set('cartel-pin','');draw();$('#ge').textContent='That PIN is not right. Please ask your manager.';return}
     status='No internet right now. You can still count; send it when the internet is back.';if(!I.length)status='Could not load the list. Check the internet.';if(!S||S.view==='home')draw()}}
